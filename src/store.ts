@@ -18,6 +18,27 @@ type St = {
 }
 const upd = (a: App[], id: string, f: (x: App) => App) =>
   a.map((x) => (x.id === id ? f(x) : x))
+export function recoverState(value: unknown) {
+  const state = value && typeof value === 'object' ? value as Record<string, unknown> : {}
+  const raw = state.profile && typeof state.profile === 'object' ? state.profile as Record<string, unknown> : {}
+  const profile = { ...emptyProfile }
+  for (const key of ['name', 'level', 'field', 'cat', 'state'] as const)
+    if (typeof raw[key] === 'string') profile[key] = raw[key]
+  if (raw.gender === 'f' || raw.gender === 'm') profile.gender = raw.gender
+  if (typeof raw.income === 'number' && Number.isFinite(raw.income) && raw.income >= 0) profile.income = raw.income
+  if (typeof raw.pct === 'number' && Number.isFinite(raw.pct) && raw.pct >= 0 && raw.pct <= 100) profile.pct = raw.pct
+  const apps = Array.isArray(state.apps) ? state.apps.filter((a): a is App =>
+    !!a && typeof a === 'object' && typeof a.id === 'string' &&
+    STATUSES.includes(a.status) && typeof a.notes === 'string' &&
+    Array.isArray(a.docs) && a.docs.every((d: unknown) => typeof d === 'string')) : []
+  return { profile, apps }
+}
+const storageWarning = () => {
+  storageHasError = true
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('grantly-storage-error'))
+}
+export let storageHasError = false
+let protectUnreadableStorage = false
 export const useApp = create<St>()(
   persist(
     (set) => ({
@@ -59,28 +80,30 @@ export const useApp = create<St>()(
         getItem: (name) => {
           try {
             const value = localStorage.getItem(name)
-            if (value) JSON.parse(value)
+            if (value) {
+              const parsed = JSON.parse(value)
+              const state = parsed?.state
+              const recovered = recoverState(state)
+              const badProfile = state?.profile && typeof state.profile === 'object' && Object.entries(state.profile).some(([key, val]) => key in emptyProfile && recovered.profile[key as keyof Profile] !== val)
+              if (!state || typeof state !== 'object' || badProfile || (state.apps !== undefined && (!Array.isArray(state.apps) || recovered.apps.length !== state.apps.length)) || (state.profile !== undefined && (!state.profile || typeof state.profile !== 'object'))) {
+                protectUnreadableStorage = true
+                storageWarning()
+              }
+            }
             return value
           } catch {
-            try {
-              localStorage.removeItem(name)
-              localStorage.setItem('grantly-storage-reset', '1')
-            } catch {
-              // Storage can be blocked; the in-memory defaults still work.
-            }
+            protectUnreadableStorage = true
+            storageWarning()
             return null
           }
         },
-        setItem: (name, value) => localStorage.setItem(name, value),
-        removeItem: (name) => localStorage.removeItem(name),
+        setItem: (name, value) => { if (protectUnreadableStorage) { storageWarning(); return } try { localStorage.setItem(name, value) } catch { storageWarning() } },
+        removeItem: (name) => { try { localStorage.removeItem(name) } catch { storageWarning() } },
       })),
       migrate: (persisted) => {
-        const state = persisted as Partial<St>
-        return {
-          profile: state.profile ?? emptyProfile,
-          apps: Array.isArray(state.apps) ? state.apps : [],
-        }
+        return recoverState(persisted)
       },
+      merge: (persisted, current) => ({ ...current, ...recoverState(persisted) }),
     },
   ),
 )

@@ -1,14 +1,18 @@
 import { useApp } from '../store'
-import { completeness, profileHints } from '../lib/hints'
+import { profileHints } from '../lib/hints'
+import { relevantCompleteness } from '../lib/intelligence'
+import { REAL } from '../data'
 import { ProfileForm } from '../components/ProfileForm'
 import { SegmentedMeter } from '../components/SegmentedMeter'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { TextInput } from '../components/ui/Field'
+import { useUI } from '../lib/ui-store'
 
 export default function Profile() {
   const { profile, setProfile, reset } = useApp()
-  const c = completeness(profile)
+  const resetPreferences = useUI((s) => s.resetPreferences)
+  const c = relevantCompleteness(REAL, profile)
   const hints = profileHints(profile).slice(0, 4)
   return (
     <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1fr_20rem]">
@@ -43,12 +47,12 @@ export default function Profile() {
           <SegmentedMeter
             className="my-3"
             value={c.filled}
-            max={c.total}
-            segments={c.total}
+            max={c.total || 1}
+            segments={c.total || 1}
             label={`${c.filled} of ${c.total} details added`}
           />
           <p className="font-bold">
-            {c.filled} of {c.total} details added
+            {c.filled} of {c.total} details relevant to current genuine schemes added. Sensitive details are optional.
           </p>
           {hints.length > 0 ? (
             <ul className="mt-3 space-y-2 text-sm">
@@ -63,7 +67,7 @@ export default function Profile() {
             </ul>
           ) : (
             <p className="mt-2 text-sm text-muted">
-              Every scholarship can be fully checked. Nice.
+              Profile fields for currently supported checks are complete; provider requirements may still need verification.
             </p>
           )}
         </Card>
@@ -81,8 +85,10 @@ export default function Profile() {
               window.confirm(
                 'Reset your profile, tracker, and saved preferences?',
               )
-            )
+            ) {
               reset()
+              resetPreferences()
+            }
           }}
         >
           Reset all data

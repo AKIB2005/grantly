@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { DATA } from '../data'
+import { REAL } from '../data'
 import { match } from '../match'
 import { useApp } from '../store'
 import type { FieldKey } from '../lib/hints'
@@ -85,9 +85,9 @@ export default function Onboarding() {
     if (validate()) go(step + 1)
   }
 
-  const matches = DATA.filter((s) => {
+  const matches = REAL.filter((s) => {
     const m = match(s, profile)
-    return m.known > 0 && m.score >= 70
+    return m.eligibility === 'eligible' && m.score >= 70
   }).length
   const cur = STEPS[step]
   const canSkip = step === 1 || step === 2
@@ -175,8 +175,7 @@ export default function Onboarding() {
                   })}
                 </dl>
                 <p className="mt-3 text-sm text-muted">
-                  A match means you meet 70% or more of the criteria we could
-                  check. You can edit your profile any time.
+                  This count includes only scholarships whose stated requirements are all met. You can edit your profile any time.
                 </p>
               </div>
             )}
@@ -189,7 +188,7 @@ export default function Onboarding() {
             </Button>
           )}
           {canSkip && (
-            <Button variant="ghost" onClick={() => go(step + 1)}>
+            <Button variant="ghost" onClick={() => { if (validate()) go(step + 1) }}>
               Skip this step
             </Button>
           )}

@@ -1,8 +1,8 @@
-const day=(n:number)=>new Date(Date.now()+n*864e5).toISOString().slice(0,10)
+const day=(n:number)=>new Date(Date.UTC(2026, 10, 1+n)).toISOString().slice(0,10)
 const DOCS=['Income certificate','Latest marksheet','Aadhaar card','Bank passbook copy']
 const STEPS=['Create an account on the provider portal','Fill in the application form','Upload the documents listed','Submit and save the acknowledgement number']
 import type { Sch } from './data.real.ts'
-const s=(id:string,name:string,provider:string,amount:number,days:number,levels:string[],fields:string[],o:Partial<Sch>={}):Sch=>({id,name,provider,desc:`${name} supports students who meet the criteria below with a one-time grant towards tuition and learning costs.`,amount,deadline:day(days),levels,fields,cats:[],states:['All'],docs:DOCS,steps:STEPS,isSample:true,...o})
+const s=(id:string,name:string,provider:string,amount:number,days:number,levels:string[],fields:string[],o:Partial<Sch>={}):Sch=>({id,name,provider,desc:`${name} supports students who meet the criteria below with a one-time grant towards tuition and learning costs.`,amount,deadline:day(days),levels,fields,cats:[],states:['All'],docs:DOCS,steps:STEPS,isSample:true,cycle:'2026-demo',eligibilityComplete:true,...o})
 export const SAMPLE:Sch[]=[
 s('1','Kaveri Merit Grant','Kaveri Education Trust',50000,9,['Undergraduate'],['Engineering','Science'],{minPct:75}),
 s('2','Sahyadri Women in Tech Award','Sahyadri Foundation',75000,21,['Undergraduate','Postgraduate'],['Engineering'],{female:true,minPct:60}),

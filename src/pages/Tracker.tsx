@@ -14,10 +14,10 @@ import { Stamp } from '../components/Stamp'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { controlClass } from '../components/ui/Field'
-import { isClosed } from '../lib/dates'
+import { applicationStatus, isClosed } from '../lib/dates'
 
 type Item = { a: Tracked; s: Sch }
-const TOTAL_AVAILABLE = DATA.reduce((t, s) => t + s.amount, 0)
+const TOTAL_AVAILABLE = DATA.reduce((t, s) => t + (s.amount ?? 0), 0)
 
 function TrackerCard({ item, col }: { item: Item; col: number }) {
   const { a, s } = item
@@ -49,12 +49,14 @@ function TrackerCard({ item, col }: { item: Item; col: number }) {
       >
         {s.name}
       </Link>
+      <p className="text-sm text-muted">{s.isSample ? 'Demo' : `Official source checked ${s.lastVerified ?? 'date unknown'}`} · Applications: {applicationStatus(s)}</p>
       <p className="mt-1 text-sm">
-        <span className="font-bold">{money(s.amount)}</span>{' '}
+        <span className="font-bold">{s.benefits?.[0] ?? money(s.amount)}</span>{' '}
         <Due d={s.deadline} />
       </p>
       <fieldset className="mt-2">
         <legend className="text-sm font-bold">Documents ready</legend>
+        {!s.isSample && !s.documentsKnown && <p className="text-sm text-muted">Document requirements not verified.</p>}
         {s.docs.map((d) => (
           <label
             key={d}
@@ -115,11 +117,13 @@ function TrackerCard({ item, col }: { item: Item; col: number }) {
 
 export default function Tracker() {
   const apps = useApp((s) => s.apps)
+  const remove = useApp((s) => s.remove)
   const toast = useUI((s) => s.toast)
   const items: Item[] = apps
     .map((a) => ({ a, s: DATA.find((x) => x.id === a.id) }))
     .filter((x): x is Item => !!x.s)
-  const total = items.reduce((t, x) => t + x.s.amount, 0)
+  const missing = apps.filter((a) => !DATA.some((s) => s.id === a.id))
+  const total = items.reduce((t, x) => t + (x.s.amount ?? 0), 0)
   const shown = useCountUp(total)
   const open = items.filter(
     (x) => x.a.status === 'saved' || x.a.status === 'applying',
@@ -161,7 +165,7 @@ export default function Tracker() {
       (a.s.deadline ?? '9999-12-31').localeCompare(b.s.deadline ?? '9999-12-31'),
     )
 
-  if (!items.length)
+  if (!items.length && !missing.length)
     return (
       <Card className="mx-auto max-w-xl text-center">
         <h1 className="text-3xl font-extrabold">Your tracker is empty</h1>
@@ -195,10 +199,11 @@ export default function Tracker() {
           Download calendar (.ics)
         </Button>
       </div>
+      {missing.length > 0 && <Card as="section" className="mt-6"><h2 className="text-xl font-extrabold">Unavailable scholarship records</h2><p className="text-sm text-muted">These saved records are no longer in the catalogue. Your notes and document checks are retained.</p><ul className="mt-3 space-y-3">{missing.map((a) => <li key={a.id} className="rounded-lg border-2 border-edge p-3"><p className="font-bold">Scholarship ID: {a.id} · {a.status}</p><p className="whitespace-pre-wrap">{a.notes || 'No notes'}</p><p className="text-sm">Documents checked: {a.docs.join(', ') || 'None'}</p><Button size="sm" variant="ghost" onClick={() => { if (window.confirm('Remove this unavailable record and its notes?')) remove(a.id) }}>Remove record</Button></li>)}</ul></Card>}
 
       <section aria-label="Summary" className="my-6 grid gap-5 md:grid-cols-3">
         <Card>
-          <p className="text-sm text-muted">Potential funding</p>
+          <p className="text-sm text-muted">Known numeric amounts, including demo records</p>
           <p
             className="odometer font-head text-4xl font-extrabold"
             aria-label={money(total)}
@@ -214,7 +219,7 @@ export default function Tracker() {
             label={`${money(total)} of ${money(TOTAL_AVAILABLE)} available across all scholarships`}
           />
           <p className="mt-2 text-sm text-muted">
-            of {money(TOTAL_AVAILABLE)} available
+            of {money(TOTAL_AVAILABLE)} in records with numeric amounts; other benefits are excluded.
           </p>
         </Card>
         <Card>

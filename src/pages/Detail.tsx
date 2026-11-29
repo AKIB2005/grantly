@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { DATA } from '../data'
+import { scholarshipCatalog } from '../data'
 import { match, money } from '../match'
 import { useApp } from '../store'
-import { fixHint } from '../lib/hints'
 import { useActions } from '../lib/actions'
 import { CheckRow } from '../components/CheckRow'
 import { Due } from '../components/Due'
@@ -14,18 +13,22 @@ import { Card } from '../components/ui/Card'
 import { Slider } from '../components/ui/Slider'
 import { Sticker } from '../components/ui/Sticker'
 import { coachPlan } from '../lib/coach'
+import { applicationStatus } from '../lib/dates'
+import { analyse, simulate, statusText } from '../lib/intelligence'
+import { LV } from '../lib/options'
 
 const WORD = { met: 'Met', unmet: 'Not met', unknown: 'Not checked' } as const
 
 export default function Detail() {
   const { id } = useParams()
-  const s = DATA.find((x) => x.id === id)
+  const s = id ? scholarshipCatalog.get(id) : undefined
   const { profile, apps } = useApp()
   const { save } = useActions()
   const [what, setWhat] = useState<{
     income: number | null
     pct: number | null
-  }>({ income: profile.income, pct: profile.pct })
+    level: string
+  }>({ income: profile.income, pct: profile.pct, level: profile.level })
   if (!s)
     return (
       <Card>
@@ -37,15 +40,18 @@ export default function Detail() {
     )
 
   const m = match(s, profile)
+  const analysis = analyse(s, profile)
   const saved = apps.some((a) => a.id === s.id)
-  const scenario = match(s, { ...profile, income: what.income, pct: what.pct })
+  const simulation = simulate(s, profile, what)
+  const scenario = simulation.hypothetical
   const delta = scenario.score - m.score
   const changed = scenario.checks.filter(
     (c, i) => c.status !== m.checks[i].status,
   )
   const incMax = Math.max(1500000, (s.maxIncome ?? 0) * 2)
   const hasLevers = !!s.maxIncome || !!s.minPct
-  const dirty = what.income !== profile.income || what.pct !== profile.pct
+  const dirty = what.income !== profile.income || what.pct !== profile.pct || what.level !== profile.level
+  const newlyRelevant = dirty ? scholarshipCatalog.discover(s.isSample ? 'sample' : 'real').filter(item => applicationStatus(item) !== 'closed' && analyse(item, profile).status === 'not-eligible' && analyse(item, { ...profile, ...what }).status !== 'not-eligible') : []
   const coach = coachPlan(m.checks)
 
   return (
@@ -71,12 +77,12 @@ export default function Detail() {
                 {s.isSample ? 'Sample' : 'Real'}
               </Sticker>
               <span className="text-muted">
-                {s.lastVerified ? `Checked ${s.lastVerified}` : 'Sample record'}
+                {s.lastVerified ? `Official source checked ${s.lastVerified}` : 'Sample record'} · Application status: {applicationStatus(s)}
               </span>
             </div>
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-head text-2xl font-extrabold">
-                {money(s.amount)}
+                {s.benefits?.[0] ?? money(s.amount)}
               </span>
               <span className="text-muted">
                 {s.deadline
@@ -85,7 +91,7 @@ export default function Detail() {
                       month: 'short',
                       year: 'numeric',
                     })}`
-                  : 'Rolling or no deadline stated'}
+                  : 'Deadline unknown'}
               </span>
               <Due d={s.deadline} />
             </p>
@@ -106,9 +112,12 @@ export default function Detail() {
           </a>
         ) : (
           <p className="mt-3 text-sm text-muted">
-            No official source recorded for this sample.
+            No official source recorded.
           </p>
         )}
+        {s.applicationUrl && <a className="ml-4 inline-flex min-h-[44px] items-center font-bold underline" href={s.applicationUrl} target="_blank" rel="noopener noreferrer">Application portal (availability unconfirmed)</a>}
+        {s.requirements?.length ? <ul className="mt-3 list-disc pl-5 text-sm">{s.requirements.map(r => <li key={r.description}>{r.description} <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">Official source</a></li>)}</ul> : null}
+        {!s.isSample && <p className="mt-3 text-sm">Renewal: {s.renewal ?? 'Not verified.'} {s.cycle ? `Cycle: ${s.cycle}.` : 'Current cycle not verified.'}</p>}
         <div className="mt-5">
           {saved ? (
             <ButtonLink to="/tracker" variant="ghost">
@@ -133,6 +142,7 @@ export default function Detail() {
           Do you qualify?
         </h2>
         <p className="mb-3 text-muted">
+          {statusText(analysis.status)}. {analysis.missing.length > 0 ? `${analysis.missing.length} profile answer(s) are missing. ` : ''}{analysis.unsupportedRequirements.length > 0 ? 'Some provider requirements cannot be evaluated automatically. ' : ''}
           {m.known
             ? `You meet ${m.met} of ${m.known} criteria we could check.`
             : 'Fill in your profile to see how you match.'}
@@ -144,9 +154,9 @@ export default function Detail() {
               check={c}
               hint={
                 c.status === 'unmet'
-                  ? `How to fix: ${fixHint(s, c)}`
+                  ? analysis.gaps.find(g => g.label === c.label)?.action
                   : c.status === 'unknown'
-                    ? 'Add this to your profile to check it.'
+                    ? c.label === 'Additional eligibility requirements' ? 'Check the official source for complete requirements.' : 'Add this to your profile to check it.'
                     : undefined
               }
             />
@@ -158,6 +168,8 @@ export default function Detail() {
           </ButtonLink>
         )}
       </section>
+
+      {analysis.gaps.length > 0 && <Card as="section" className="mt-6"><h2 className="text-xl font-extrabold">Eligibility gaps and next actions</h2><ul className="mt-3 space-y-2">{analysis.gaps.map(g => <li key={g.label}><strong>{g.kind === 'missing' ? 'Missing information' : g.kind === 'academic' ? 'Academic requirement' : g.kind === 'restriction' ? 'Eligibility restriction' : 'Provider verification'}:</strong> {g.label}. {g.action} {g.sourceUrl && <a href={g.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">Official source</a>}</li>)}</ul></Card>}
 
       <Card as="section" aria-labelledby="coach" className="fold-in mt-10">
         <Sticker tone="accent" rotate={-2} className="mb-3">
@@ -189,8 +201,9 @@ export default function Detail() {
           What would change my score?
         </h2>
         <p className="mb-4 text-muted">
-          Try different numbers. Your saved profile stays exactly as it is.
+          Hypothetical scenarios only. Your saved profile stays exactly as it is; never submit inaccurate information.
         </p>
+        <label className="block max-w-sm font-bold">Hypothetical study level<select className="mt-2 w-full rounded-lg border-2 border-edge bg-surface p-3 text-fg" value={what.level} onChange={e => setWhat(w => ({...w, level:e.target.value}))}><option value="">Not set</option>{LV.map(level => <option key={level}>{level}</option>)}</select></label>
         {hasLevers ? (
           <div className="grid gap-4 sm:grid-cols-2">
             {s.maxIncome ? (
@@ -220,11 +233,10 @@ export default function Detail() {
           </div>
         ) : (
           <p>
-            This scholarship does not depend on income or marks, so there is
-            nothing to slide here.
+            No income or marks rule can be simulated from the information recorded for this scholarship.
           </p>
         )}
-        {hasLevers && (
+        {(
           <div
             className="mt-4 flex flex-wrap items-center gap-4 border-t-2 border-dashed border-edge pt-4"
             role="status"
@@ -232,11 +244,14 @@ export default function Detail() {
             <RatchetRing value={scenario.score} size={72} />
             <div className="min-w-0 flex-1">
               <p className="font-bold">
-                With these numbers: {scenario.score}% match
+                Hypothetical suitability: {scenario.score}%
                 {dirty && delta !== 0
                   ? ` (${delta > 0 ? '+' : ''}${delta} from now)`
                   : ''}
               </p>
+              <p className="text-sm">Current: {statusText(analysis.status)}. Hypothetical: {statusText(scenario.status)}.</p>
+              <p className="text-sm">Remaining gaps: {scenario.gaps.length}. {scenario.gaps.map(g => g.label).join('; ')}</p>
+              {newlyRelevant.length > 0 && <p className="text-sm">Newly relevant in this scenario: {newlyRelevant.map(item => `${item.name} (applications: ${applicationStatus(item)})`).join(', ')}. Other requirements may still be unknown.</p>}
               {changed.length > 0 ? (
                 <ul className="mt-1 list-disc pl-5 text-sm">
                   {changed.map((c) => (
@@ -258,7 +273,7 @@ export default function Detail() {
                 variant="ghost"
                 size="sm"
                 onClick={() =>
-                  setWhat({ income: profile.income, pct: profile.pct })
+                  setWhat({ income: profile.income, pct: profile.pct, level: profile.level })
                 }
               >
                 Reset to my profile
@@ -274,6 +289,7 @@ export default function Detail() {
             Documents to keep ready
           </h2>
           <ul className="mt-3 space-y-2">
+            {!s.isSample && !s.documentsKnown && <li>Document requirements not verified; check the official source.</li>}
             {s.docs.map((d) => (
               <li
                 key={d}
@@ -288,6 +304,7 @@ export default function Detail() {
           <h2 id="sp" className="section-title text-2xl font-extrabold">
             How to apply
           </h2>
+          {!s.steps.length && <p className="mt-3 text-muted">Application steps and current availability are not verified. Check the official source.</p>}
           <ol className="relative mt-3 ml-4 space-y-4 border-l-2 border-edge pl-8">
             {s.steps.map((st, i) => (
               <li key={st} className="relative">

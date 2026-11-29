@@ -1,4 +1,4 @@
-import {DATA, type Sch} from '../data'
+import {REAL, type Sch} from '../data'
 import {match, money, type Check, type Profile} from '../match'
 
 export type FieldKey = 'level' | 'field' | 'cat' | 'gender' | 'state' | 'income' | 'pct'
@@ -39,7 +39,7 @@ export function completeness(p: Profile) {
 /** For each profile field, how many scholarships have a check we cannot run without it. */
 export function unknownCounts(p: Profile): Record<FieldKey, number> {
   const out: Record<FieldKey, number> = {level: 0, field: 0, cat: 0, gender: 0, state: 0, income: 0, pct: 0}
-  for (const s of DATA) for (const c of match(s, p).checks) if (c.status === 'unknown') out[checkKey(c.label)]++
+  for (const s of REAL) for (const c of match(s, p).checks) if (c.status === 'unknown' && c.label !== 'Additional eligibility requirements') out[checkKey(c.label)]++
   return out
 }
 

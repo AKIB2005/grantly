@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { DATA } from '../data'
+import { SAMPLE } from '../data'
 import { emptyProfile, match, money } from '../match'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -12,7 +12,7 @@ import { DEMO_PROFILE, useApp } from '../store'
 import { SPRING, useMotion } from '../lib/motion'
 import { AnimatedHeadline } from '../components/AnimatedHeadline'
 
-const DEMO_SAMPLES = DATA.slice(0, 5)
+const DEMO_SAMPLES = SAMPLE.slice(0, 5)
 const STEPS = [
   {
     n: '1',
@@ -61,7 +61,7 @@ export default function Home() {
   const ranked = useMemo(
     () =>
       DEMO_SAMPLES.map((s) => ({ s, m: match(s, profile) })).sort(
-        (a, b) => b.m.score - a.m.score,
+        (a, b) => (a.m.eligibility === 'not-eligible' ? 1 : 0) - (b.m.eligibility === 'not-eligible' ? 1 : 0) || b.m.score - a.m.score,
       ),
     [profile],
   )
@@ -220,7 +220,7 @@ export default function Home() {
             </div>
             <div>
               <p className="sr-only" aria-live="polite">
-                {top.s.name} is now your best match at {top.m.score} percent.
+                {top.s.name} leads this demo shortlist at {top.m.score} percent. Check eligibility separately.
               </p>
               <ul className="grid gap-3" aria-label="Live ranked scholarships">
                 <AnimatePresence initial={false}>
@@ -241,15 +241,14 @@ export default function Home() {
                         <p className="truncate font-bold">{s.name}</p>
                         <p className="text-sm text-muted">
                           {money(s.amount)} ·{' '}
-                          {m.score >= 70
+                          {m.eligibility === 'not-eligible' ? 'Requirement not met' : m.eligibility === 'unknown' ? 'More information needed' : m.score >= 70
                             ? 'Strong'
                             : m.score >= 40
                               ? 'Partial'
-                              : 'Weak'}{' '}
-                          match
+                              : 'Weak'}
                         </p>
                       </div>
-                      {index === 0 && (
+                      {index === 0 && m.eligibility === 'eligible' && (
                         <Sticker
                           tone="accent"
                           rotate={1}

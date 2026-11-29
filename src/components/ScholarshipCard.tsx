@@ -13,6 +13,8 @@ import { Card } from './ui/Card'
 import { Tooltip } from './ui/Tooltip'
 import { Sticker } from './ui/Sticker'
 import type { Check } from '../match'
+import { applicationStatus } from '../lib/dates'
+import { analyse, statusText } from '../lib/intelligence'
 
 type Props = {
   s: Sch
@@ -23,6 +25,8 @@ type Props = {
 
 export function ScholarshipCard({ s, score, checks, onQuickView }: Props) {
   const saved = useApp((st) => st.apps.some((a) => a.id === s.id))
+  const profile = useApp((st) => st.profile)
+  const analysis = analyse(s, profile)
   const { compare, toggleCompare } = useUI()
   const { save } = useActions()
   const picked = compare.includes(s.id)
@@ -47,7 +51,7 @@ export function ScholarshipCard({ s, score, checks, onQuickView }: Props) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 rounded-xl bg-surface"
       />
-      {score >= 70 && (
+      {score >= 70 && checks.length > 0 && checks.every(c => c.status === 'met') && (
         <Sticker
           rotate={3}
           className="float absolute -top-3 right-3 z-20 py-0.5 text-xs"
@@ -88,14 +92,16 @@ export function ScholarshipCard({ s, score, checks, onQuickView }: Props) {
             {s.provider}
           </p>
           <p className="mt-1 text-xs text-muted">
-            {s.lastVerified ? `Checked ${s.lastVerified}` : 'Sample record'}
+            {s.lastVerified ? `Official source checked ${s.lastVerified}` : 'Sample record'} · Application status: {applicationStatus(s)}
           </p>
+          <p className="mt-1 text-sm font-bold">{statusText(analysis.status)}</p>
+          {analysis.missing.length > 0 && <p className="text-xs">{analysis.missing.length} profile check(s) need information.</p>}
           <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span
               data-testid="scholarship-amount"
               className="font-head text-xl font-extrabold text-fg"
             >
-              {money(s.amount)}
+              {s.benefits?.[0] ?? money(s.amount)}
             </span>
             <span data-testid="scholarship-deadline">
               <Due d={s.deadline} />
@@ -113,7 +119,7 @@ export function ScholarshipCard({ s, score, checks, onQuickView }: Props) {
           </a>
         ) : (
           <p className="relative z-10 text-xs text-muted">
-            No official source recorded for this sample.
+            No official source recorded.
           </p>
         )}
       </div>

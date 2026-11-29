@@ -8,7 +8,7 @@ describe('coachPlan', () => {
       { label: 'Certificate', status: 'unmet' },
       { label: 'State', status: 'unknown' },
     ])
-    expect(plan.summary).toContain('2 steps')
+    expect(plan.summary).toContain('not met')
     expect(plan.missing).toEqual(['Certificate', 'State'])
   })
 

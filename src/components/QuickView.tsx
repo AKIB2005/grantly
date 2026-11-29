@@ -7,6 +7,7 @@ import { Dialog } from './Dialog'
 import { Due } from './Due'
 import { RatchetRing } from './RatchetRing'
 import { Button, ButtonLink } from './ui/Button'
+import { analyse, statusText } from '../lib/intelligence'
 
 type Props = { s: Sch | null; onClose: () => void }
 
@@ -51,7 +52,7 @@ export function QuickView({ s, onClose }: Props) {
                 data-testid="quick-view-amount"
                 className="font-head text-2xl font-extrabold"
               >
-                {money(s.amount)}
+                {s.benefits?.[0] ?? money(s.amount)}
               </p>
               <span data-testid="quick-view-deadline">
                 <Due d={s.deadline} />
@@ -59,6 +60,7 @@ export function QuickView({ s, onClose }: Props) {
             </div>
           </div>
           <p className="mt-4 text-sm text-muted">
+            {statusText(analyse(s, profile).status)}.{' '}
             {m.known
               ? `You meet ${m.met} of ${m.known} criteria we could check.`
               : 'Fill in your profile to see how you match.'}
@@ -73,6 +75,7 @@ export function QuickView({ s, onClose }: Props) {
             Documents to keep ready
           </h3>
           <ul className="list-disc space-y-1 pl-5">
+            {!s.isSample && !s.documentsKnown && <li>Document requirements not verified.</li>}
             {s.docs.map((d) => (
               <li key={d}>{d}</li>
             ))}

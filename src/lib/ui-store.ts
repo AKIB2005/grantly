@@ -59,11 +59,16 @@ type UI = {
   setCommandOpen: (v: boolean) => void
   reduceMotion: boolean | null
   toggleReduceMotion: () => void
+  resetPreferences: () => void
 }
 
 let nextId = 1
 
 export const useUI = create<UI>((set, get) => ({
+  resetPreferences: () => {
+    try { localStorage.removeItem(THEME_KEY); localStorage.removeItem(REDUCE_KEY); sessionStorage.removeItem(CONFETTI_KEY) } catch { /* preferences may be unavailable */ }
+    set({ theme: initialTheme(), reduceMotion: null, compare: [] })
+  },
   theme: initialTheme(),
   toggleTheme: () => {
     const theme: Theme = get().theme === 'dark' ? 'light' : 'dark'

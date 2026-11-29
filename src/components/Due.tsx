@@ -12,7 +12,7 @@ export const isUrgent = (d: string | null) => {
  */
 export function Due({ d }: { d: string | null }) {
   const n = daysUntil(d)
-  if (!d) return <span className="text-muted">Rolling or no deadline stated</span>
+  if (!d) return <span className="text-muted">Deadline unknown</span>
   const text =
     n < 0
       ? 'Closed'

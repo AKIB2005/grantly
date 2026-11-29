@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { DATA } from '../data'
+import { DATA, REAL } from '../data'
 import { daysLeft, money } from '../match'
 import { useMatches } from '../lib/matches'
 import { useApp } from '../store'
@@ -7,36 +7,28 @@ import { SegmentedMeter } from '../components/SegmentedMeter'
 import { Due } from '../components/Due'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
-import { isClosed } from '../lib/dates'
+import { applicationStatus } from '../lib/dates'
+import { rankOpportunities, relevantCompleteness, statusText } from '../lib/intelligence'
+import { profileHints } from '../lib/hints'
 
 export default function Dashboard() {
   const profile = useApp((s) => s.profile)
   const apps = useApp((s) => s.apps)
   const matches = useMatches()
-  const recommended = DATA.filter((s) => !isClosed(s.deadline))
-    .map((s) => ({ s, m: matches.get(s.id)! }))
-    .sort((a, b) => b.m.score - a.m.score)
+  const recommended = rankOpportunities(REAL.filter(s => applicationStatus(s) !== 'closed'), profile)
+    .map(({s, analysis}) => ({ s, m: matches.get(s.id)!, analysis }))
     .slice(0, 4)
   const tracked = new Set(apps.map((a) => a.id))
   const closing = DATA.filter(
-    (s) => !tracked.has(s.id) && !!s.deadline && !isClosed(s.deadline),
+    (s) => tracked.has(s.id) && !!s.deadline && daysLeft(s.deadline) >= 0 && daysLeft(s.deadline) < 30,
   )
     .sort((a, b) =>
       (a.deadline ?? '9999-12-31').localeCompare(b.deadline ?? '9999-12-31'),
     )
     .slice(0, 3)
-  const profileFields = [
-    profile.level,
-    profile.field,
-    profile.cat,
-    profile.gender,
-    profile.state,
-    profile.income,
-    profile.pct,
-  ]
-  const filled = profileFields.filter(
-    (value) => value !== '' && value !== null,
-  ).length
+  const completeness = relevantCompleteness(REAL, profile)
+  const filled = completeness.filled
+  const hints = profileHints(profile)
   const actions = [
     closing[0] ? `Review ${closing[0].name}` : 'Browse new scholarships',
     apps.length
@@ -92,14 +84,14 @@ export default function Dashboard() {
           </h2>
           <SegmentedMeter
             value={filled}
-            max={profileFields.length}
-            segments={7}
+            max={completeness.total || 1}
+            segments={completeness.total || 1}
             className="my-4"
-            label={`${filled} of 7 profile details added`}
+            label={`${filled} of ${completeness.total} relevant profile details added`}
           />
-          <p className="font-bold">{filled} of 7 details added</p>
+          <p className="font-bold">{filled} of {completeness.total} relevant details added</p>
           <p className="mt-2 text-sm text-muted">
-            {Math.max(0, 7 - filled)} more details unlock sharper matches.
+            {hints[0]?.text ?? 'No further profile information is needed for the checks currently supported.'} Sharing sensitive details is optional.
           </p>
           <Link
             to="/profile"
@@ -133,7 +125,7 @@ export default function Dashboard() {
             {Array.from({ length: 30 }, (_, index) => (
               <span
                 key={index}
-                className={`flex-1 border-2 border-edge ${DATA.some((s) => !isClosed(s.deadline) && daysLeft(s.deadline) === index) ? 'bg-accent' : 'bg-paper'}`}
+              className={`flex-1 border-2 border-edge ${DATA.some((s) => tracked.has(s.id) && daysLeft(s.deadline) === index) ? 'bg-accent' : 'bg-paper'}`}
               />
             ))}
           </div>
@@ -162,7 +154,7 @@ export default function Dashboard() {
             Recommended for you
           </h2>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {recommended.map(({ s, m }) => (
+            {recommended.map(({ s, m, analysis }) => (
               <li
                 key={s.id}
                 className="relative isolate flex items-center justify-between gap-3 rounded-xl border-2 border-edge bg-surface p-3 text-fg"
@@ -174,7 +166,9 @@ export default function Dashboard() {
                   >
                     {s.name}
                   </Link>
-                  <p className="text-sm text-muted">{money(s.amount)}</p>
+                  <p className="text-sm text-muted">{s.benefits?.[0] ?? money(s.amount)}</p>
+                  <p className="text-sm text-muted">Applications: {applicationStatus(s)}</p>
+                  <p className="text-sm">{statusText(analysis.status)}</p><p className="text-xs text-muted">Ranked by eligibility, availability, relevance, deadline and information available.</p>
                 </div>
                 <span className="shrink-0 rounded-lg border-2 border-edge bg-accent px-2 py-1 font-head font-extrabold text-on-accent">
                   {m.score}%
@@ -185,7 +179,7 @@ export default function Dashboard() {
         </Card>
         <Card as="section" aria-labelledby="funding" className="lg:col-span-4">
           <h2 id="funding" className="text-xl font-extrabold">
-            Funding in play
+            Known numeric amounts in tracker
           </h2>
           <p className="mt-3 font-head text-4xl font-extrabold">
             {money(
@@ -197,7 +191,7 @@ export default function Dashboard() {
             )}
           </p>
           <p className="mt-1 text-sm text-muted">
-            Across {apps.length} tracked scholarship
+            Excludes unquantified benefits and can include demo records. Across {apps.length} tracked scholarship
             {apps.length === 1 ? '' : 's'}.
           </p>
         </Card>

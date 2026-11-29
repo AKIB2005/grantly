@@ -4,13 +4,14 @@ test('Discover labels and filters scholarship records', async ({ page }) => {
   await page.goto('/discover')
   const cards = page.getByTestId('scholarship-card')
   await expect(cards.first()).toBeVisible()
+  await expect(cards.first().getByText('Real', { exact: true })).toBeVisible()
+  await expect(cards.first().getByText(/Application status: unknown/)).toBeVisible()
+
+  await page.getByLabel('Catalogue').selectOption('sample')
   await expect(cards.first().getByText('Sample', { exact: true })).toBeVisible()
-
-  await page.getByRole('button', { name: /Filters/ }).click()
-  await page.getByLabel('Show').selectOption('real')
-  await expect(page.getByText('No real records match. Try All.')).toBeVisible()
-
-  await page.getByLabel('Show').selectOption('all')
+  await expect(page.getByText('Fictional examples only; these cannot be used to apply.')).toBeVisible()
+  await page.getByLabel('Catalogue').selectOption('real')
+  await expect(cards.first().getByText('Real', { exact: true })).toBeVisible()
   const closed = page.locator('details').filter({ hasText: /^Closed/ })
   if (await closed.count()) {
     await expect(closed.first()).toBeVisible()

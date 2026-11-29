@@ -1,6 +1,5 @@
 import {
   useDeferredValue,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -8,15 +7,14 @@ import {
   type ReactNode,
 } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { DATA, type Sch } from '../data'
+import { scholarshipCatalog, type Sch } from '../data'
 import { daysLeft } from '../match'
-import { isClosed } from '../lib/dates'
+import { applicationStatus } from '../lib/dates'
 import { useApp } from '../store'
 import { CT, FD, LV } from '../lib/options'
 import { CompareBar } from '../components/CompareBar'
 import { QuickView } from '../components/QuickView'
 import { ScholarshipCard } from '../components/ScholarshipCard'
-import { CardSkeleton } from '../components/Skeleton'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { controlClass } from '../components/ui/Field'
@@ -25,9 +23,8 @@ import { AnimatedHeadline } from '../components/AnimatedHeadline'
 import { useCountUp } from '../lib/hooks'
 import { useMotion } from '../lib/motion'
 import { useMatches } from '../lib/matches'
+import { rankOpportunities } from '../lib/intelligence'
 
-// First-visit-only loading keeps the initial page from flashing incomplete data.
-let introDone = false
 
 function Pick({
   id,
@@ -68,10 +65,12 @@ export default function Discover() {
   const [cat, setCat] = useState('')
   const [win, setWin] = useState('0')
   const [only, setOnly] = useState(false)
-  const [origin, setOrigin] = useState('all')
+  const [origin, setOrigin] = useState<'real' | 'sample'>('real')
   const [sort, setSort] = useState('match')
+  const [eligibilityFilter, setEligibilityFilter] = useState('')
+  const [availabilityFilter, setAvailabilityFilter] = useState('')
+  const [relevanceFilter, setRelevanceFilter] = useState('')
   const [isPending, startTransition] = useTransition()
-  const [loading, setLoading] = useState(!introDone)
   const [quick, setQuick] = useState<Sch | null>(null)
   const trigger = useRef<HTMLElement | null>(null)
   const deferredQuery = useDeferredValue(q)
@@ -84,46 +83,36 @@ export default function Discover() {
     }
   })
 
-  useEffect(() => {
-    if (introDone) return
-    const t = window.setTimeout(() => {
-      introDone = true
-      setLoading(false)
-    }, 400)
-    return () => window.clearTimeout(t)
-  }, [])
-
   const filterRows = (includeClosed: boolean) => {
     const w = Number(win)
-    return DATA.map((s) => ({ s, m: matches.get(s.id)! }))
+    return rankOpportunities(scholarshipCatalog.discover(origin), profile, new Date(), { field: fld, level: lvl }).map(({ s, analysis }) => ({ s, m: matches.get(s.id)!, analysis }))
       .filter(
-        ({ s, m }) =>
+        ({ s, m, analysis }) =>
           (!deferredQuery ||
             (s.name + s.provider + (s.tags ?? []).join(' '))
               .toLowerCase()
               .includes(deferredQuery.toLowerCase())) &&
-          (origin === 'all' ||
-            (origin === 'real' && !s.isSample) ||
-            (origin === 'sample' && s.isSample)) &&
           (!lvl || s.levels.includes(lvl)) &&
           (!fld ||
             fld === 'Any' ||
             s.fields.includes('Any') ||
             s.fields.includes(fld)) &&
           (!cat || !s.cats.length || s.cats.includes(cat)) &&
-          (includeClosed ? isClosed(s.deadline) : !isClosed(s.deadline)) &&
+          (!eligibilityFilter || (eligibilityFilter === 'needs-info' ? analysis.status === 'missing-profile' || analysis.status === 'incomplete-rules' : analysis.status === eligibilityFilter)) &&
+          (!availabilityFilter || (applicationStatus(s) === availabilityFilter && (availabilityFilter !== 'open' || !s.isSample))) &&
+          (!relevanceFilter || (analysis.known > 0 && analysis.score >= Number(relevanceFilter))) &&
+          (includeClosed ? applicationStatus(s) === 'closed' : applicationStatus(s) !== 'closed') &&
           (!w || (daysLeft(s.deadline) <= w && daysLeft(s.deadline) >= 0)) &&
-          (!only || m.score >= 70),
+          (!only || (m.eligibility === 'eligible' && m.score >= 70)),
       )
       .sort((a, b) =>
         sort === 'match'
-          ? b.m.score - a.m.score ||
-            (daysLeft(a.s.deadline) - daysLeft(b.s.deadline))
-          : sort === 'amount'
-            ? b.s.amount - a.s.amount
+          ? 0
+          : (Number(a.analysis.status === 'not-eligible') - Number(b.analysis.status === 'not-eligible')) || (sort === 'amount'
+            ? (b.s.amount ?? -1) - (a.s.amount ?? -1)
             : (a.s.deadline ?? '9999-12-31').localeCompare(
                 b.s.deadline ?? '9999-12-31',
-              ),
+              )),
       )
   }
   const rows = useMemo(() => filterRows(false), [
@@ -136,6 +125,10 @@ export default function Discover() {
     only,
     origin,
     sort,
+    eligibilityFilter,
+    availabilityFilter,
+    relevanceFilter,
+    profile,
   ])
   const closedRows = useMemo(() => filterRows(true), [
     matches,
@@ -147,6 +140,10 @@ export default function Discover() {
     only,
     origin,
     sort,
+    eligibilityFilter,
+    availabilityFilter,
+    relevanceFilter,
+    profile,
   ])
 
   const clear = () => {
@@ -156,7 +153,9 @@ export default function Discover() {
     setCat('')
     setWin('0')
     setOnly(false)
-    setOrigin('all')
+    setEligibilityFilter('')
+    setAvailabilityFilter('')
+    setRelevanceFilter('')
   }
   const activeFilters = [
     lvl,
@@ -164,12 +163,15 @@ export default function Discover() {
     cat,
     win !== '0' ? win : '',
     only ? 'strong' : '',
-    origin !== 'all' ? origin : '',
+    eligibilityFilter,
+    availabilityFilter,
+    relevanceFilter,
+    origin !== 'real' ? origin : '',
   ].filter(Boolean).length
-  const strongCount = rows.filter(({ m }) => m.score >= 70).length
+  const strongCount = rows.filter(({ m }) => m.eligibility === 'eligible' && m.score >= 70).length
 
-  const open = DATA.filter((s) => !isClosed(s.deadline))
-  const openStrong = open.filter((s) => (matches.get(s.id)?.score ?? 0) >= 70)
+  const open = scholarshipCatalog.discover(origin).filter((s) => applicationStatus(s) === 'open')
+  const openStrong = open.filter((s) => matches.get(s.id)?.eligibility === 'eligible' && (matches.get(s.id)?.score ?? 0) >= 70)
   const closing = open.filter((s) => daysLeft(s.deadline) <= 14)
   const nOpen = useCountUp(open.length, 700)
   const nStrong = useCountUp(openStrong.length, 700)
@@ -191,7 +193,7 @@ export default function Discover() {
           tone="plain"
           className="float-slow absolute right-4 top-4 hidden sm:inline-block"
         >
-          Updated daily
+          {origin === 'real' ? 'Official sources' : 'Demo data'}
         </Sticker>
         <h1
           id="discover-title"
@@ -203,6 +205,8 @@ export default function Discover() {
           Sorted by how well you match. Add more to your profile and the scores
           get sharper.
         </p>
+        <div className="mt-4 max-w-xs text-fg"><Pick id="catalogue-mode" label="Catalogue" value={origin} onChange={(v) => startTransition(() => setOrigin(v as 'real' | 'sample'))}><option value="real">Genuine schemes</option><option value="sample">Demo mode</option></Pick></div>
+        <p className="mt-2 text-sm">{origin === 'real' ? 'Official scheme details are verified; current application availability may be unknown.' : 'Fictional examples only; these cannot be used to apply.'}</p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-3">
           {stats.map((st, i) => (
             <li
@@ -298,16 +302,6 @@ export default function Discover() {
                   ))}
                 </Pick>
                 <Pick
-                  id="f-origin"
-                  label="Show"
-                  value={origin}
-                  onChange={(v) => startTransition(() => setOrigin(v))}
-                >
-                  <option value="all">All</option>
-                  <option value="real">Real only</option>
-                  <option value="sample">Sample only</option>
-                </Pick>
-                <Pick
                   id="f-fld"
                   label="Field"
                   value={fld}
@@ -350,6 +344,13 @@ export default function Discover() {
                   <option value="deadline">Soonest deadline</option>
                   <option value="amount">Highest amount</option>
                 </Pick>
+                <Pick id="f-eligibility" label="Eligibility" value={eligibilityFilter} onChange={setEligibilityFilter}>
+                  <option value="">All eligibility states</option><option value="eligible">Meets stated requirements</option><option value="needs-info">Needs more information</option><option value="not-eligible">Does not meet requirements</option>
+                </Pick>
+                <Pick id="f-availability" label="Application availability" value={availabilityFilter} onChange={setAvailabilityFilter}>
+                  <option value="">All availability states</option><option value="open">Verified open</option><option value="unknown">Unknown</option><option value="upcoming">Upcoming</option><option value="closed">Closed</option>
+                </Pick>
+                <Pick id="f-relevance" label="Suitability on known checks" value={relevanceFilter} onChange={setRelevanceFilter}><option value="">Any suitability</option><option value="70">70% or higher</option><option value="100">100% of known checks</option></Pick>
                 <label className="flex min-h-[44px] items-center gap-3 self-end font-bold">
                   <input
                     type="checkbox"
@@ -382,16 +383,7 @@ export default function Discover() {
         <h2 id="results" className="section-title mb-5 text-2xl font-extrabold">
           {rows.length} scholarship{rows.length === 1 ? '' : 's'}
         </h2>
-        {loading ? (
-          <div className="grid gap-5 md:grid-cols-2" aria-busy="true">
-            <p className="sr-only" role="status">
-              Loading scholarships
-            </p>
-            {[0, 1, 2, 3].map((i) => (
-              <CardSkeleton key={i} />
-            ))}
-          </div>
-        ) : rows.length ? (
+        {rows.length ? (
           <ul className="grid gap-5 md:grid-cols-2">
             {rows.map(({ s, m }) => (
               <li key={s.id}>
@@ -411,7 +403,7 @@ export default function Discover() {
           <Card className="text-center">
             <p className="text-lg font-extrabold">
               {origin === 'real'
-                ? 'No real records match. Try All.'
+                ? 'No genuine schemes match these filters.'
                 : 'No scholarships match these filters.'}
             </p>
             <p className="mb-4 text-muted">
@@ -448,7 +440,7 @@ export default function Discover() {
             </ul>
           </details>
         )}
-        {!profile.level && !loading && (
+        {!profile.level && (
           <p className="mt-6 text-muted">
             Scores are rough until you add details.{' '}
             <ButtonLink

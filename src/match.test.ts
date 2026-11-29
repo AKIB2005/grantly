@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { match, type Profile } from './match'
-import { DATA } from './data'
+import { SAMPLE as DATA } from './data'
 
 const base: Profile = {
   name: '',
@@ -14,6 +14,17 @@ const base: Profile = {
 }
 
 describe('match', () => {
+  it('separates mandatory failures and unknown requirements from suitability', () => {
+    const failure = match(DATA[0], { ...base, pct: 50 })
+    expect(failure.eligibility).toBe('not-eligible')
+    expect(match(DATA[0], { ...base, pct: null }).eligibility).toBe('unknown')
+    expect(match({ ...DATA[0], eligibilityComplete: undefined }, base).eligibility).toBe('unknown')
+    expect(match(DATA[0], base).eligibility).toBe('eligible')
+  })
+  it('does not treat invalid numbers as eligible answers', () => {
+    expect(match(DATA[2], { ...base, income: -1 }).eligibility).toBe('unknown')
+    expect(match(DATA[0], { ...base, pct: 101 }).eligibility).toBe('unknown')
+  })
   it('skips unspecified criteria and excludes unknown values from the denominator', () => {
     const result = match(DATA[0], { ...base, pct: null })
     expect(result.known).toBe(2)

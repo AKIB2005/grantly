@@ -16,9 +16,10 @@ export function coachPlan(checks: Check[]): CoachPlan {
       missing,
     }
   }
-  const step = missing.length === 1 ? 'step' : 'steps'
   return {
-    summary: `You are ${missing.length} ${step} away from meeting every check we can make.`,
+    summary: checks.some((check) => check.status === 'unmet')
+      ? 'A stated requirement is not met. Review the criteria before applying.'
+      : 'More information is needed to check eligibility.',
     missing,
   }
 }

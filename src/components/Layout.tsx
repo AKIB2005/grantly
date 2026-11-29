@@ -9,6 +9,7 @@ import { Stepper } from './Stepper'
 import { Toaster } from './Toaster'
 import { CommandPalette } from './CommandPalette'
 import { Dialog } from './Dialog'
+import { storageHasError } from '../store'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 
 const TITLES: Record<string, string> = {
@@ -183,14 +184,10 @@ export function Layout({ children }: { children: ReactNode }) {
   useScrollReveal(pathname, reduce)
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem('grantly-storage-reset') === '1') {
-        localStorage.removeItem('grantly-storage-reset')
-        toast('We reset your saved data because it was unreadable.')
-      }
-    } catch {
-      // Storage may be blocked; the app can still use in-memory state.
-    }
+    const warn = () => toast('Storage is unavailable or unreadable. Changes may not be saved; your existing data has not been cleared.')
+    if (storageHasError) warn()
+    window.addEventListener('grantly-storage-error', warn)
+    return () => window.removeEventListener('grantly-storage-error', warn)
   }, [toast])
 
   useEffect(() => {
@@ -350,8 +347,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </main>
         <footer className="border-t-2 border-edge bg-surface px-4 py-6 text-center text-sm text-muted">
           <p>
-            This list mixes records compiled from published listings and clearly
-            labelled samples. Check the official site before applying.
+            Genuine schemes use official sources; application availability may be unknown. Demo records are fictional.
           </p>
           <button
             type="button"
@@ -405,9 +401,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </button>
           </div>
           <p className="mt-4">
-            Real records are added from official pages, with the source URL and
-            date checked recorded in our data log. Missing facts stay unknown
-            rather than being inferred. Samples are labelled separately.
+            Scheme details are checked against official sources on the date shown. Current application cycles may be unverified; demo records are fictional.
           </p>
           <p className="mt-3 text-muted">
             Published information can change after a check, and this project

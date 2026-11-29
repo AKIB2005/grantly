@@ -8,6 +8,8 @@ import { RatchetRing } from '../components/RatchetRing'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Sticker } from '../components/ui/Sticker'
+import { applicationStatus } from '../lib/dates'
+import { analyse, statusText } from '../lib/intelligence'
 
 export default function Compare() {
   const profile = useApp((s) => s.profile)
@@ -31,7 +33,7 @@ export default function Compare() {
       </Card>
     )
 
-  const bestAmount = Math.max(...cols.map((c) => c.s.amount))
+  const bestAmount = Math.max(...cols.map((c) => c.s.amount ?? -1))
   const bestDate = cols
     .map((c) => c.s.deadline)
     .filter((d): d is string => !!d)
@@ -71,13 +73,14 @@ export default function Compare() {
                   {s.name}
                 </h2>
                 <p className="text-sm text-muted">{s.provider}</p>
+                <p className="text-sm text-muted">{s.isSample ? 'Demo' : `Official source checked ${s.lastVerified ?? 'date unknown'}`} · Applications: {applicationStatus(s)}</p>
               </div>
               <dl className="space-y-4">
                 <div>
                   <dt className="text-sm text-muted">Amount</dt>
                   <dd className="flex flex-wrap items-center gap-2 font-head text-2xl font-extrabold">
-                    {money(s.amount)}
-                    {s.amount === bestAmount && (
+                    {s.benefits?.[0] ?? money(s.amount)}
+                    {s.amount !== null && s.amount === bestAmount && (
                       <Sticker tone="accent" rotate={-2}>
                         Highest
                       </Sticker>
@@ -92,7 +95,7 @@ export default function Compare() {
                           day: 'numeric',
                           month: 'short',
                         })
-                      : 'Rolling or no deadline stated'}{' '}
+                      : 'Deadline unknown'}{' '}
                     <Due d={s.deadline} />
                     {bestDate && s.deadline === bestDate && (
                       <Sticker tone="accent" rotate={2}>
@@ -105,7 +108,8 @@ export default function Compare() {
                   <dt className="mb-1 text-sm text-muted">Your match</dt>
                   <dd className="flex flex-wrap items-center gap-3">
                     <RatchetRing value={m.score} size={72} />
-                    {m.score === bestScore && m.score > 0 && (
+                    <span className="text-sm font-bold">{statusText(analyse(s, profile).status)}</span>
+                    {m.eligibility === 'eligible' && m.score === bestScore && m.score > 0 && (
                       <Sticker tone="accent" rotate={1}>
                         Best match
                       </Sticker>
@@ -124,6 +128,7 @@ export default function Compare() {
               <section aria-label={`Documents for ${s.name}`}>
                 <h3 className="mb-2 font-extrabold">Documents</h3>
                 <ul className="list-disc space-y-1 pl-5">
+                  {!s.isSample && !s.documentsKnown && <li>Document requirements not verified.</li>}
                   {s.docs.map((d) => (
                     <li key={d}>{d}</li>
                   ))}

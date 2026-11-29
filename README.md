@@ -4,6 +4,8 @@
 
 Grantly helps students discover scholarships, understand exactly why they do or don't qualify, and track applications and deadlines in one place. Matching runs locally in the browser, every score is explained, and the app always points to the next useful action.
 
+**Scheme details have been checked against official sources; current application cycles are unverified.** Confirm eligibility, benefits and availability on the official source. Fictional sample records are kept in a separate demo mode and cannot be used to apply.
+
 [**Live demo**](https://frontend-arena-one.vercel.app) · [Demo video](./SUBMISSION_CHECKLIST.md) · [Repository](https://github.com/AKIB2005/frontend-arena)
 
 <!-- FILL BEFORE SUBMIT: replace the "Demo video" link above with the real video URL. -->
@@ -16,7 +18,7 @@ Grantly helps students discover scholarships, understand exactly why they do or 
 
 - **Match score you can read:** each scholarship shows a ring plus a checklist of criteria that are met, not met, or not yet checked.
 - **Live match lab on the home page:** move income, percentage, category, or gender and watch a ranked shortlist reorder in real time.
-- **Real and sample data, clearly labeled:** real records link to their official pages and show the date they were checked.
+- **Source-labelled data:** genuine schemes are shown by default; fictional records are confined to demo mode.
 - **Tracker with documents and deadlines:** move scholarships through stages, tick off documents, and export open deadlines to a calendar.
 - **Accessible by design:** keyboard-first, readable in light and dark themes, states shown with icons and text rather than color alone, and reduced motion supported.
 
@@ -85,7 +87,7 @@ The signature idea is a match score paired with a plain-language eligibility che
 - **Live match lab:** Home recalculates a ranked sample shortlist as income, percentage, category, or gender changes.
 - **Search and filters:** Discover supports search, level, field, category, deadline window, strong matches, and sorting.
 - **Record labels:** Real and sample records are labeled, with checked dates and official-page links where a source is recorded.
-- **Data filter:** Discover can show all records, real records only, or sample records only; closed records are grouped separately.
+- **Catalogue selector:** Discover defaults to genuine schemes and offers a separate demo mode; closed records are grouped separately.
 - **Quick view:** Scholarship cards provide a compact preview before opening the detail route.
 - **Compare:** Discover can select up to three scholarships for side-by-side comparison.
 
@@ -114,6 +116,10 @@ The signature idea is a match score paired with a plain-language eligibility che
 ## How the match score works
 
 The score is `criteria met / criteria that can be judged`. Criteria that do not apply to a scholarship are skipped. Unknown profile values are excluded from the denominator, so missing information is never counted as a failure.
+
+The score is a suitability indicator, not an eligibility decision. Any unmet mandatory condition means not eligible; missing answers or incomplete published requirements mean eligibility is unknown, even when the score is high.
+
+Discovery ranks by eligibility first, then application availability, selected study preferences, suitability on known checks, deadline and the completeness of supported checks, with stable ID tie-breaking. Application status remains separate from eligibility. The detail-page simulator is hypothetical and does not save profile changes. Profile completeness counts only fields used by currently modelled genuine scholarship rules; sharing sensitive fields is optional.
 
 | Criterion | Profile value | Result |
 | --- | --- | --- |
@@ -166,7 +172,7 @@ src/
 │   └── ui/           buttons, cards, fields, sliders, stickers
 ├── pages/            route-level screens
 ├── lib/              motion, dates, coach, hints, ICS, actions
-├── data.real.ts      real records compiled from published listings
+├── data.real.ts      scholarship types and source-checked scheme records
 ├── data.sample.ts    clearly labeled demonstration records
 ├── match.ts          scoring contract
 ├── store.ts          persisted profile and tracker state
@@ -288,7 +294,7 @@ After deployment, verify direct refreshes on `/tracker` and `/dashboard`, then c
 
 ## Data and privacy
 
-The list mixes real records compiled from published listings with clearly labeled samples. Real records include their source URL and checked date when supplied.
+The catalogue contains source-checked schemes and a separate fictional demo mode. A verified scheme is not evidence that applications are currently open.
 
 Scholarship details change often, and deadlines are frequently extended. **Always confirm eligibility, amounts, and deadlines on the official site before applying.**
 
@@ -296,7 +302,7 @@ Profile, tracker, theme, and motion preferences stay in browser `localStorage`; 
 
 ### How we check data
 
-Each real record is compiled from published scholarship listings and checked on the date shown in the app. The data log in [`docs/DATA_LOG.md`](./docs/DATA_LOG.md) records the source URL, the date checked, and any conflicts between sources. Records are not taken from the official portals directly, so the app asks students to confirm details there. If you find outdated information, please [open an issue](https://github.com/AKIB2005/frontend-arena/issues/new).
+Records include an official source and verification date; missing facts remain unknown. Source-checking does not establish that an application cycle is active. See [catalogue migration notes](./docs/CATALOGUE.md).
 
 ### How to add a scholarship
 
