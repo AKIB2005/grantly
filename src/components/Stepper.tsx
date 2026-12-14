@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { DATA } from '../data'
 import { useApp } from '../store'
+import { isPreSubmitStatus } from '../lib/lifecycle'
 import { cn } from '../lib/utils'
 
 /** Which journey stage the person is in, from the route and how far the profile is filled in. */
@@ -19,7 +20,7 @@ export function Stepper() {
   const stage = useStage()
   const { apps, profile } = useApp()
   const next = apps
-    .filter((a) => a.status === 'saved' || a.status === 'applying')
+    .filter((a) => isPreSubmitStatus(a.status))
     .map((a) => DATA.find((s) => s.id === a.id))
     .filter((s): s is NonNullable<typeof s> => !!s)
     .sort((a, b) =>

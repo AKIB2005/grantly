@@ -13,7 +13,8 @@ import { Card } from '../components/ui/Card'
 import { Slider } from '../components/ui/Slider'
 import { Sticker } from '../components/ui/Sticker'
 import { coachPlan } from '../lib/coach'
-import { applicationStatus } from '../lib/dates'
+import { applicationStatus, formatShortDate } from '../lib/dates'
+import { STATUS_LABEL } from '../lib/lifecycle'
 import { analyse, simulate, statusText } from '../lib/intelligence'
 import { LV } from '../lib/options'
 
@@ -41,7 +42,8 @@ export default function Detail() {
 
   const m = match(s, profile)
   const analysis = analyse(s, profile)
-  const saved = apps.some((a) => a.id === s.id)
+  const tracked = apps.find((a) => a.id === s.id)
+  const saved = !!tracked
   const simulation = simulate(s, profile, what)
   const scenario = simulation.hypothetical
   const delta = scenario.score - m.score
@@ -118,11 +120,19 @@ export default function Detail() {
         {s.applicationUrl && <a className="ml-4 inline-flex min-h-[44px] items-center font-bold underline" href={s.applicationUrl} target="_blank" rel="noopener noreferrer">Application portal (availability unconfirmed)</a>}
         {s.requirements?.length ? <ul className="mt-3 list-disc pl-5 text-sm">{s.requirements.map(r => <li key={r.description}>{r.description} <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">Official source</a></li>)}</ul> : null}
         {!s.isSample && <p className="mt-3 text-sm">Renewal: {s.renewal ?? 'Not verified.'} {s.cycle ? `Cycle: ${s.cycle}.` : 'Current cycle not verified.'}</p>}
-        <div className="mt-5">
-          {saved ? (
-            <ButtonLink to="/tracker" variant="ghost">
-              Open my tracker
-            </ButtonLink>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          {tracked ? (
+            <>
+              <ButtonLink to="/tracker" variant="ghost">
+                Open my tracker
+              </ButtonLink>
+              <span className="rounded-lg border-2 border-edge bg-paper px-3 py-1.5 text-sm font-bold">
+                Stage: {STATUS_LABEL[tracked.status]}
+                {tracked.personalDeadline
+                  ? ` · Personal target: ${formatShortDate(tracked.personalDeadline)}`
+                  : ''}
+              </span>
+            </>
           ) : (
             <Button onClick={() => save(s)}>Add to my tracker</Button>
           )}

@@ -14,6 +14,7 @@ import { useApp } from '../store'
 import { CT, FD, LV } from '../lib/options'
 import { CompareBar } from '../components/CompareBar'
 import { QuickView } from '../components/QuickView'
+import { RadarPanel } from '../components/RadarPanel'
 import { ScholarshipCard } from '../components/ScholarshipCard'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -24,7 +25,6 @@ import { useCountUp } from '../lib/hooks'
 import { useMotion } from '../lib/motion'
 import { useMatches } from '../lib/matches'
 import { rankOpportunities } from '../lib/intelligence'
-
 
 function Pick({
   id,
@@ -70,6 +70,7 @@ export default function Discover() {
   const [eligibilityFilter, setEligibilityFilter] = useState('')
   const [availabilityFilter, setAvailabilityFilter] = useState('')
   const [relevanceFilter, setRelevanceFilter] = useState('')
+  const [showRadar, setShowRadar] = useState(false)
   const [isPending, startTransition] = useTransition()
   const [quick, setQuick] = useState<Sch | null>(null)
   const trigger = useRef<HTMLElement | null>(null)
@@ -83,39 +84,65 @@ export default function Discover() {
     }
   })
 
-  const filterRows = (includeClosed: boolean) => {
+  const rankedByOrigin = useMemo(
+    () =>
+      rankOpportunities(
+        scholarshipCatalog.discover(origin),
+        profile,
+        new Date(),
+        { field: fld, level: lvl },
+      ),
+    [origin, profile, fld, lvl],
+  )
+
+  const { rows, closedRows } = useMemo(() => {
     const w = Number(win)
-    return rankOpportunities(scholarshipCatalog.discover(origin), profile, new Date(), { field: fld, level: lvl }).map(({ s, analysis }) => ({ s, m: matches.get(s.id)!, analysis }))
+    const queryLower = deferredQuery.toLowerCase()
+    const base = rankedByOrigin
+      .map(({ s, analysis }) => ({ s, m: matches.get(s.id)!, analysis }))
       .filter(
         ({ s, m, analysis }) =>
           (!deferredQuery ||
             (s.name + s.provider + (s.tags ?? []).join(' '))
               .toLowerCase()
-              .includes(deferredQuery.toLowerCase())) &&
+              .includes(queryLower)) &&
           (!lvl || s.levels.includes(lvl)) &&
           (!fld ||
             fld === 'Any' ||
             s.fields.includes('Any') ||
             s.fields.includes(fld)) &&
           (!cat || !s.cats.length || s.cats.includes(cat)) &&
-          (!eligibilityFilter || (eligibilityFilter === 'needs-info' ? analysis.status === 'missing-profile' || analysis.status === 'incomplete-rules' : analysis.status === eligibilityFilter)) &&
-          (!availabilityFilter || (applicationStatus(s) === availabilityFilter && (availabilityFilter !== 'open' || !s.isSample))) &&
-          (!relevanceFilter || (analysis.known > 0 && analysis.score >= Number(relevanceFilter))) &&
-          (includeClosed ? applicationStatus(s) === 'closed' : applicationStatus(s) !== 'closed') &&
+          (!eligibilityFilter ||
+            (eligibilityFilter === 'needs-info'
+              ? analysis.status === 'missing-profile' ||
+                analysis.status === 'incomplete-rules'
+              : analysis.status === eligibilityFilter)) &&
+          (!availabilityFilter ||
+            (applicationStatus(s) === availabilityFilter &&
+              (availabilityFilter !== 'open' || !s.isSample))) &&
+          (!relevanceFilter ||
+            (analysis.known > 0 && analysis.score >= Number(relevanceFilter))) &&
           (!w || (daysLeft(s.deadline) <= w && daysLeft(s.deadline) >= 0)) &&
           (!only || (m.eligibility === 'eligible' && m.score >= 70)),
       )
       .sort((a, b) =>
         sort === 'match'
           ? 0
-          : (Number(a.analysis.status === 'not-eligible') - Number(b.analysis.status === 'not-eligible')) || (sort === 'amount'
-            ? (b.s.amount ?? -1) - (a.s.amount ?? -1)
-            : (a.s.deadline ?? '9999-12-31').localeCompare(
-                b.s.deadline ?? '9999-12-31',
-              )),
+          : Number(a.analysis.status === 'not-eligible') -
+              Number(b.analysis.status === 'not-eligible') ||
+            (sort === 'amount'
+              ? (b.s.amount ?? -1) - (a.s.amount ?? -1)
+              : (a.s.deadline ?? '9999-12-31').localeCompare(
+                  b.s.deadline ?? '9999-12-31',
+                )),
       )
-  }
-  const rows = useMemo(() => filterRows(false), [
+
+    return {
+      rows: base.filter(({ s }) => applicationStatus(s) !== 'closed'),
+      closedRows: base.filter(({ s }) => applicationStatus(s) === 'closed'),
+    }
+  }, [
+    rankedByOrigin,
     matches,
     deferredQuery,
     lvl,
@@ -123,27 +150,10 @@ export default function Discover() {
     cat,
     win,
     only,
-    origin,
     sort,
     eligibilityFilter,
     availabilityFilter,
     relevanceFilter,
-    profile,
-  ])
-  const closedRows = useMemo(() => filterRows(true), [
-    matches,
-    deferredQuery,
-    lvl,
-    fld,
-    cat,
-    win,
-    only,
-    origin,
-    sort,
-    eligibilityFilter,
-    availabilityFilter,
-    relevanceFilter,
-    profile,
   ])
 
   const clear = () => {
@@ -168,10 +178,18 @@ export default function Discover() {
     relevanceFilter,
     origin !== 'real' ? origin : '',
   ].filter(Boolean).length
-  const strongCount = rows.filter(({ m }) => m.eligibility === 'eligible' && m.score >= 70).length
+  const strongCount = rows.filter(
+    ({ m }) => m.eligibility === 'eligible' && m.score >= 70,
+  ).length
 
-  const open = scholarshipCatalog.discover(origin).filter((s) => applicationStatus(s) === 'open')
-  const openStrong = open.filter((s) => matches.get(s.id)?.eligibility === 'eligible' && (matches.get(s.id)?.score ?? 0) >= 70)
+  const open = scholarshipCatalog
+    .discover(origin)
+    .filter((s) => applicationStatus(s) === 'open')
+  const openStrong = open.filter(
+    (s) =>
+      matches.get(s.id)?.eligibility === 'eligible' &&
+      (matches.get(s.id)?.score ?? 0) >= 70,
+  )
   const closing = open.filter((s) => daysLeft(s.deadline) <= 14)
   const nOpen = useCountUp(open.length, 700)
   const nStrong = useCountUp(openStrong.length, 700)
@@ -205,8 +223,24 @@ export default function Discover() {
           Sorted by how well you match. Add more to your profile and the scores
           get sharper.
         </p>
-        <div className="mt-4 max-w-xs text-fg"><Pick id="catalogue-mode" label="Catalogue" value={origin} onChange={(v) => startTransition(() => setOrigin(v as 'real' | 'sample'))}><option value="real">Genuine schemes</option><option value="sample">Demo mode</option></Pick></div>
-        <p className="mt-2 text-sm">{origin === 'real' ? 'Official scheme details are verified; current application availability may be unknown.' : 'Fictional examples only; these cannot be used to apply.'}</p>
+        <div className="mt-4 max-w-xs text-fg">
+          <Pick
+            id="catalogue-mode"
+            label="Catalogue"
+            value={origin}
+            onChange={(v) =>
+              startTransition(() => setOrigin(v as 'real' | 'sample'))
+            }
+          >
+            <option value="real">Genuine schemes</option>
+            <option value="sample">Demo mode</option>
+          </Pick>
+        </div>
+        <p className="mt-2 text-sm">
+          {origin === 'real'
+            ? 'Official scheme details are verified; current application availability may be unknown.'
+            : 'Fictional examples only; these cannot be used to apply.'}
+        </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-3">
           {stats.map((st, i) => (
             <li
@@ -264,6 +298,15 @@ export default function Discover() {
             <span aria-hidden="true" className="ml-2 inline-block">
               {showFilters ? '−' : '+'}
             </span>
+          </button>
+          <button
+            type="button"
+            aria-expanded={showRadar}
+            aria-controls="opportunity-radar-panel"
+            onClick={() => setShowRadar((v) => !v)}
+            className="min-h-[44px] rounded-xl border-2 border-edge bg-surface px-4 font-bold shadow-hard-sm transition-[transform,box-shadow] duration-200 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none can-hover:hover:-translate-y-0.5"
+          >
+            Opportunity radar
           </button>
           <p
             role="status"
@@ -344,13 +387,41 @@ export default function Discover() {
                   <option value="deadline">Soonest deadline</option>
                   <option value="amount">Highest amount</option>
                 </Pick>
-                <Pick id="f-eligibility" label="Eligibility" value={eligibilityFilter} onChange={setEligibilityFilter}>
-                  <option value="">All eligibility states</option><option value="eligible">Meets stated requirements</option><option value="needs-info">Needs more information</option><option value="not-eligible">Does not meet requirements</option>
+                <Pick
+                  id="f-eligibility"
+                  label="Eligibility"
+                  value={eligibilityFilter}
+                  onChange={setEligibilityFilter}
+                >
+                  <option value="">All eligibility states</option>
+                  <option value="eligible">Meets stated requirements</option>
+                  <option value="needs-info">Needs more information</option>
+                  <option value="not-eligible">
+                    Does not meet requirements
+                  </option>
                 </Pick>
-                <Pick id="f-availability" label="Application availability" value={availabilityFilter} onChange={setAvailabilityFilter}>
-                  <option value="">All availability states</option><option value="open">Verified open</option><option value="unknown">Unknown</option><option value="upcoming">Upcoming</option><option value="closed">Closed</option>
+                <Pick
+                  id="f-availability"
+                  label="Application availability"
+                  value={availabilityFilter}
+                  onChange={setAvailabilityFilter}
+                >
+                  <option value="">All availability states</option>
+                  <option value="open">Verified open</option>
+                  <option value="unknown">Unknown</option>
+                  <option value="upcoming">Upcoming</option>
+                  <option value="closed">Closed</option>
                 </Pick>
-                <Pick id="f-relevance" label="Suitability on known checks" value={relevanceFilter} onChange={setRelevanceFilter}><option value="">Any suitability</option><option value="70">70% or higher</option><option value="100">100% of known checks</option></Pick>
+                <Pick
+                  id="f-relevance"
+                  label="Suitability on known checks"
+                  value={relevanceFilter}
+                  onChange={setRelevanceFilter}
+                >
+                  <option value="">Any suitability</option>
+                  <option value="70">70% or higher</option>
+                  <option value="100">100% of known checks</option>
+                </Pick>
                 <label className="flex min-h-[44px] items-center gap-3 self-end font-bold">
                   <input
                     type="checkbox"
@@ -374,6 +445,16 @@ export default function Discover() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {showRadar && (
+        <div id="opportunity-radar-panel" className="mt-6">
+          <RadarPanel
+            records={scholarshipCatalog.discover(origin)}
+            profile={profile}
+            preferences={{ field: fld, level: lvl }}
+          />
+        </div>
+      )}
 
       <section
         aria-labelledby="results"

@@ -2,6 +2,7 @@ import { useApp } from '../store'
 import { profileHints } from '../lib/hints'
 import { relevantCompleteness } from '../lib/intelligence'
 import { REAL } from '../data'
+import { BackupPanel } from '../components/BackupPanel'
 import { ProfileForm } from '../components/ProfileForm'
 import { SegmentedMeter } from '../components/SegmentedMeter'
 import { Button, ButtonLink } from '../components/ui/Button'
@@ -52,7 +53,8 @@ export default function Profile() {
             label={`${c.filled} of ${c.total} details added`}
           />
           <p className="font-bold">
-            {c.filled} of {c.total} details relevant to current genuine schemes added. Sensitive details are optional.
+            {c.filled} of {c.total} details relevant to current genuine schemes
+            added. Sensitive details are optional.
           </p>
           {hints.length > 0 ? (
             <ul className="mt-3 space-y-2 text-sm">
@@ -67,10 +69,12 @@ export default function Profile() {
             </ul>
           ) : (
             <p className="mt-2 text-sm text-muted">
-              Profile fields for currently supported checks are complete; provider requirements may still need verification.
+              Profile fields for currently supported checks are complete; provider
+              requirements may still need verification.
             </p>
           )}
         </Card>
+        <BackupPanel />
         <ButtonLink to="/discover" variant="primary" className="w-full">
           See my matches
         </ButtonLink>

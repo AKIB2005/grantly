@@ -1,13 +1,9 @@
 import type { Sch } from '../data'
 import { useApp, type Status } from '../store'
+import { STATUS_LABEL } from './lifecycle'
 import { useUI } from './ui-store'
 
-export const STATUS_LABEL: Record<Status, string> = {
-  saved: 'Saved',
-  applying: 'Applying',
-  submitted: 'Submitted',
-  result: 'Result',
-}
+export { STATUS_LABEL }
 
 /** Tracker actions that also confirm themselves with a toast, stamp or confetti. */
 export function useActions() {
@@ -27,6 +23,9 @@ export function useActions() {
       move(s.id, st)
       if (st === 'submitted' && current !== 'submitted') {
         stamp(s.id, 'SUBMITTED')
+        fireConfetti()
+      } else if (st === 'awarded' && current !== 'awarded') {
+        stamp(s.id, 'AWARDED')
         fireConfetti()
       }
       toast(`Moved ${s.name} to ${STATUS_LABEL[st]}`)
