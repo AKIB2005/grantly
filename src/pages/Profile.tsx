@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useApp } from '../store'
 import { profileHints } from '../lib/hints'
 import { relevantCompleteness } from '../lib/intelligence'
@@ -11,10 +12,12 @@ import { TextInput } from '../components/ui/Field'
 import { useUI } from '../lib/ui-store'
 
 export default function Profile() {
-  const { profile, setProfile, reset } = useApp()
+  const profile = useApp((s) => s.profile)
+  const setProfile = useApp((s) => s.setProfile)
+  const reset = useApp((s) => s.reset)
   const resetPreferences = useUI((s) => s.resetPreferences)
-  const c = relevantCompleteness(REAL, profile)
-  const hints = profileHints(profile).slice(0, 4)
+  const c = useMemo(() => relevantCompleteness(REAL, profile), [profile])
+  const hints = useMemo(() => profileHints(profile).slice(0, 4), [profile])
   return (
     <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1fr_20rem]">
       <div>

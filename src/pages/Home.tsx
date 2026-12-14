@@ -1,18 +1,50 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { SAMPLE } from '../data'
+import { REAL, SAMPLE } from '../data'
 import { emptyProfile, match, money } from '../match'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { Badge } from '../components/ui/Badge'
 import { Slider } from '../components/ui/Slider'
 import { Sticker } from '../components/ui/Sticker'
 import { RatchetRing } from '../components/RatchetRing'
+import {
+  IconBackup,
+  IconCalendar,
+  IconDocs,
+  IconRadar,
+  IconShield,
+  IconWallet,
+} from '../components/Icons'
 import { DEMO_PROFILE, useApp } from '../store'
 import { SPRING, useMotion } from '../lib/motion'
 import { AnimatedHeadline } from '../components/AnimatedHeadline'
 
 const DEMO_SAMPLES = SAMPLE.slice(0, 5)
+const CAPABILITIES = [
+  {
+    icon: IconRadar,
+    title: 'Honest eligibility checks',
+    text: 'Separates rules you meet, criteria you miss, and details left blank — unknown profile answers are never penalized.',
+  },
+  {
+    icon: IconCalendar,
+    title: 'Planner & .ics calendar',
+    text: 'Tracks 8 lifecycle stages and keeps official deadlines separate from your earlier personal target dates.',
+  },
+  {
+    icon: IconDocs,
+    title: 'Reusable document checklist',
+    text: 'Marks certificates ready, pending, or not applicable once across applications — metadata only, never uploading files.',
+  },
+  {
+    icon: IconWallet,
+    title: 'Overlap-aware funding view',
+    text: 'Keeps confirmed awards separate from active potential, leaves unknown amounts unquantified, and avoids double-counting.',
+  },
+]
+
 const STEPS = [
   {
     n: '1',
@@ -23,13 +55,13 @@ const STEPS = [
   {
     n: '2',
     title: 'See your match',
-    text: 'Every scholarship shows what you meet, what you miss and what to do about it.',
+    text: 'Every scheme separates verified rules, eligibility gaps, and items needing official confirmation.',
     r: 1,
   },
   {
     n: '3',
-    title: 'Track what is next',
-    text: 'Documents, notes and deadlines in one place, with a calendar file.',
+    title: 'Plan & export locally',
+    text: 'Manage readiness, target dates, renewals, and JSON backups completely inside your browser.',
     r: -1,
   },
 ]
@@ -46,6 +78,7 @@ export default function Home() {
   const [deltas, setDeltas] = useState<Record<string, number>>({})
   const previous = useRef(new Map<string, number>())
   const { reduce } = useMotion()
+
   const profile = useMemo(
     () => ({
       ...emptyProfile,
@@ -58,10 +91,14 @@ export default function Home() {
     }),
     [income, pct, minority, woman],
   )
+
   const ranked = useMemo(
     () =>
       DEMO_SAMPLES.map((s) => ({ s, m: match(s, profile) })).sort(
-        (a, b) => (a.m.eligibility === 'not-eligible' ? 1 : 0) - (b.m.eligibility === 'not-eligible' ? 1 : 0) || b.m.score - a.m.score,
+        (a, b) =>
+          (a.m.eligibility === 'not-eligible' ? 1 : 0) -
+            (b.m.eligibility === 'not-eligible' ? 1 : 0) ||
+          b.m.score - a.m.score,
       ),
     [profile],
   )
@@ -101,21 +138,24 @@ export default function Home() {
         aria-labelledby="hero"
       >
         <div>
-          <Sticker tone="accent" rotate={-2} className="float mb-5">
-            Live match lab
-          </Sticker>
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            <Sticker tone="accent" rotate={-2} className="float">
+              Live match lab
+            </Sticker>
+            <Badge tone="paper">
+              {REAL.length} official schemes · {SAMPLE.length} demo examples
+            </Badge>
+          </div>
           <h1
             id="hero"
-            className="text-5xl font-extrabold leading-[1.05] sm:text-6xl"
+            className="text-5xl font-extrabold leading-[1.03] sm:text-6xl"
           >
             <AnimatedHeadline text="See which scholarships you can actually win." />
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted">
-            Tell us a little about you. Every scholarship shows how well you
-            match and exactly what is missing, so you spend your time on the
-            ones worth applying for.
+            Tell us a little about you. Grantly checks stated criteria, flags missing information honestly, and organizes your deadlines, documents, and funding locally.
           </p>
-          <div className="mt-8 flex flex-wrap gap-4">
+          <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink to="/onboarding" variant="primary" className="shine">
               Build my profile
             </ButtonLink>
@@ -124,7 +164,7 @@ export default function Home() {
             </ButtonLink>
             <button
               type="button"
-              className="min-h-[44px] rounded-xl border-2 border-edge bg-accent px-5 font-bold text-on-accent shadow-hard transition-[transform,opacity] can-hover:hover:-translate-x-0.5 can-hover:hover:-translate-y-0.5 focus-visible:-translate-x-0.5 focus-visible:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none"
+              className="min-h-[44px] rounded-xl border-2 border-edge bg-paper px-4 text-sm font-bold text-fg shadow-hard-sm transition-transform active:translate-y-0.5 active:shadow-none"
               onClick={() => {
                 setProfile(DEMO_PROFILE)
                 navigate('/discover')
@@ -133,6 +173,10 @@ export default function Home() {
               Try demo profile
             </button>
           </div>
+          <p className="mt-4 flex items-center gap-2 text-xs text-muted">
+            <IconShield size={16} />
+            Local-first workspace: no account required, exportable anytime via JSON backup.
+          </p>
         </div>
 
         <Card
@@ -140,17 +184,18 @@ export default function Home() {
           aria-labelledby="sample"
           className="relative overflow-hidden bg-paper"
         >
-          <Sticker tone="accent" rotate={2} className="absolute right-4 top-4">
-            Try it live
-          </Sticker>
-          <div className="max-w-xl">
-            <h2 id="sample" className="section-title text-2xl font-extrabold">
-              Watch your shortlist re-rank
-            </h2>
-            <p className="mt-1 text-muted">
-              Move one lever. Grantly recalculates the real eligibility checks
-              instantly.
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="max-w-xl">
+              <h2 id="sample" className="section-title text-2xl font-extrabold">
+                Watch your shortlist re-rank
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Using sample data below so you can test eligibility levers safely.
+              </p>
+            </div>
+            <Sticker tone="accent" rotate={2} className="shrink-0">
+              Interactive demo
+            </Sticker>
           </div>
           <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.2fr)]">
             <div
@@ -220,7 +265,8 @@ export default function Home() {
             </div>
             <div>
               <p className="sr-only" aria-live="polite">
-                {top.s.name} leads this demo shortlist at {top.m.score} percent. Check eligibility separately.
+                {top.s.name} leads this demo shortlist at {top.m.score} percent.
+                Check eligibility separately.
               </p>
               <ul className="grid gap-3" aria-label="Live ranked scholarships">
                 <AnimatePresence initial={false}>
@@ -241,11 +287,15 @@ export default function Home() {
                         <p className="truncate font-bold">{s.name}</p>
                         <p className="text-sm text-muted">
                           {money(s.amount)} ·{' '}
-                          {m.eligibility === 'not-eligible' ? 'Requirement not met' : m.eligibility === 'unknown' ? 'More information needed' : m.score >= 70
-                            ? 'Strong'
-                            : m.score >= 40
-                              ? 'Partial'
-                              : 'Weak'}
+                          {m.eligibility === 'not-eligible'
+                            ? 'Requirement not met'
+                            : m.eligibility === 'unknown'
+                              ? 'More information needed'
+                              : m.score >= 70
+                                ? 'Strong'
+                                : m.score >= 40
+                                  ? 'Partial'
+                                  : 'Weak'}
                         </p>
                       </div>
                       {index === 0 && m.eligibility === 'eligible' && (
@@ -262,7 +312,7 @@ export default function Home() {
                           initial={{ opacity: 0, y: 4 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0 }}
-                          className="absolute right-3 top-1 text-sm font-extrabold text-accent"
+                          className="absolute right-3 top-1 text-sm font-extrabold text-accent-text"
                         >
                           {deltas[s.id] > 0 ? '+' : ''}
                           {deltas[s.id]}
@@ -277,8 +327,37 @@ export default function Home() {
         </Card>
       </section>
 
-      <section aria-labelledby="how" className="mt-20">
-        <h2 id="how" className="mb-6 text-3xl font-extrabold">
+      <section aria-labelledby="capabilities" className="mt-16">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="capabilities" className="section-title text-3xl font-extrabold">
+              Built for clarity, not guesswork
+            </h2>
+            <p className="mt-2 max-w-2xl text-muted">
+              Every capability below runs locally right now with transparent logic and zero fabricated scholarship claims.
+            </p>
+          </div>
+          <Badge tone="paper">
+            <IconBackup size={14} /> Offline-ready JSON backup
+          </Badge>
+        </div>
+        <div className="grid gap-5 md:grid-cols-2">
+          {CAPABILITIES.map(({ icon: Icon, title, text }) => (
+            <Card key={title} className="flex items-start gap-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-edge bg-accent text-on-accent shadow-hard-sm">
+                <Icon size={20} />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-lg font-extrabold">{title}</h3>
+                <p className="mt-1 text-sm text-muted">{text}</p>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="how" className="mt-16">
+        <h2 id="how" className="section-title mb-6 text-3xl font-extrabold">
           How Grantly helps
         </h2>
         <ol className="grid gap-5 md:grid-cols-3">
@@ -289,12 +368,35 @@ export default function Home() {
                   Step {s.n}
                 </Sticker>
                 <h3 className="text-xl font-extrabold">{s.title}</h3>
-                <p className="mt-1 text-muted">{s.text}</p>
+                <p className="mt-1 text-sm text-muted">{s.text}</p>
               </Card>
             </li>
           ))}
         </ol>
       </section>
+
+      <Card as="section" aria-labelledby="scope" className="mt-16 bg-paper">
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <Badge tone="ink">Working today</Badge>
+            <h2 id="scope" className="mt-2 text-2xl font-extrabold">
+              Local workspace & verified rules
+            </h2>
+            <p className="mt-2 text-sm text-muted">
+              Profile matching, opportunity radar, 8-stage application lifecycle, reusable document checklist, funding overlap protection, `.ics` export, and JSON backup/restore all run locally on your device.
+            </p>
+          </div>
+          <div>
+            <Badge tone="plain">Honest boundaries</Badge>
+            <h3 className="mt-2 text-lg font-extrabold">
+              What stays manual by design
+            </h3>
+            <p className="mt-2 text-sm text-muted">
+              Grantly does not sync to cloud accounts or auto-submit applications. When an official scheme page omits a current closing date or numeric amount, it is marked unknown so you can verify directly before applying.
+            </p>
+          </div>
+        </div>
+      </Card>
     </>
   )
 }

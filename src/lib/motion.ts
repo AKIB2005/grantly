@@ -106,3 +106,13 @@ export const wordIn: Variants = {
   hidden: { opacity: 0, y: '0.6em', rotate: 3 },
   show: { opacity: 1, y: 0, rotate: 0, transition: SPRING.bouncy },
 }
+
+/** Reusable Phase 6-ready panel disclosure & tactile press contracts (GPU transform/opacity only). */
+export const panelReveal: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { duration: DUR.fast, ease: EASE.enter } },
+  exit: { opacity: 0, y: -8, transition: { duration: 0.12, ease: EASE.exit } },
+}
+
+export const TACTILE_CARD_CLASS =
+  'transition-[transform,box-shadow,border-color] duration-150 ease-out can-hover:hover:-translate-y-0.5 focus-within:-translate-y-0.5'

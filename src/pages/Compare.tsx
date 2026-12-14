@@ -8,8 +8,9 @@ import { RatchetRing } from '../components/RatchetRing'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Sticker } from '../components/ui/Sticker'
-import { applicationStatus } from '../lib/dates'
+import { applicationStatus, formatShortDate } from '../lib/dates'
 import { analyse, statusText } from '../lib/intelligence'
+import { Badge } from '../components/ui/Badge'
 
 export default function Compare() {
   const profile = useApp((s) => s.profile)
@@ -73,7 +74,15 @@ export default function Compare() {
                   {s.name}
                 </h2>
                 <p className="text-sm text-muted">{s.provider}</p>
-                <p className="text-sm text-muted">{s.isSample ? 'Demo' : `Official source checked ${s.lastVerified ?? 'date unknown'}`} · Applications: {applicationStatus(s)}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+                  <Sticker tone={s.isSample ? 'plain' : 'accent'} rotate={-1} className="py-0.5 text-xs">
+                    {s.isSample ? 'Sample' : 'Real'}
+                  </Sticker>
+                  <Badge tone="paper">Availability: {applicationStatus(s)}</Badge>
+                  <span className="text-muted">
+                    {s.isSample ? 'Demo' : `Checked ${s.lastVerified ?? 'date unknown'}`}
+                  </span>
+                </div>
               </div>
               <dl className="space-y-4">
                 <div>
@@ -91,10 +100,7 @@ export default function Compare() {
                   <dt className="text-sm text-muted">Deadline</dt>
                   <dd className="flex flex-wrap items-center gap-2 font-bold">
                     {s.deadline
-                      ? new Date(s.deadline).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                        })
+                      ? formatShortDate(s.deadline)
                       : 'Deadline unknown'}{' '}
                     <Due d={s.deadline} />
                     {bestDate && s.deadline === bestDate && (

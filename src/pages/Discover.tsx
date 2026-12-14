@@ -13,9 +13,11 @@ import { applicationStatus } from '../lib/dates'
 import { useApp } from '../store'
 import { CT, FD, LV } from '../lib/options'
 import { CompareBar } from '../components/CompareBar'
+import { IconFilter, IconRadar, IconSearch } from '../components/Icons'
 import { QuickView } from '../components/QuickView'
 import { RadarPanel } from '../components/RadarPanel'
 import { ScholarshipCard } from '../components/ScholarshipCard'
+import { Badge } from '../components/ui/Badge'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { controlClass } from '../components/ui/Field'
@@ -25,6 +27,7 @@ import { useCountUp } from '../lib/hooks'
 import { useMotion } from '../lib/motion'
 import { useMatches } from '../lib/matches'
 import { rankOpportunities } from '../lib/intelligence'
+import { cn } from '../lib/utils'
 
 function Pick({
   id,
@@ -84,15 +87,18 @@ export default function Discover() {
     }
   })
 
+  const catalogByOrigin = useMemo(
+    () => scholarshipCatalog.discover(origin),
+    [origin],
+  )
+
   const rankedByOrigin = useMemo(
     () =>
-      rankOpportunities(
-        scholarshipCatalog.discover(origin),
-        profile,
-        new Date(),
-        { field: fld, level: lvl },
-      ),
-    [origin, profile, fld, lvl],
+      rankOpportunities(catalogByOrigin, profile, new Date(), {
+        field: fld,
+        level: lvl,
+      }),
+    [catalogByOrigin, profile, fld, lvl],
   )
 
   const { rows, closedRows } = useMemo(() => {
@@ -182,20 +188,28 @@ export default function Discover() {
     ({ m }) => m.eligibility === 'eligible' && m.score >= 70,
   ).length
 
-  const open = scholarshipCatalog
-    .discover(origin)
-    .filter((s) => applicationStatus(s) === 'open')
-  const openStrong = open.filter(
-    (s) =>
-      matches.get(s.id)?.eligibility === 'eligible' &&
-      (matches.get(s.id)?.score ?? 0) >= 70,
+  const open = useMemo(
+    () => catalogByOrigin.filter((s) => applicationStatus(s) === 'open'),
+    [catalogByOrigin],
   )
-  const closing = open.filter((s) => daysLeft(s.deadline) <= 14)
+  const openStrong = useMemo(
+    () =>
+      open.filter(
+        (s) =>
+          matches.get(s.id)?.eligibility === 'eligible' &&
+          (matches.get(s.id)?.score ?? 0) >= 70,
+      ),
+    [open, matches],
+  )
+  const closing = useMemo(
+    () => open.filter((s) => daysLeft(s.deadline) <= 14),
+    [open],
+  )
   const nOpen = useCountUp(open.length, 700)
   const nStrong = useCountUp(openStrong.length, 700)
   const nClosing = useCountUp(closing.length, 700)
   const stats = [
-    { label: 'Open now', value: nOpen, final: open.length },
+    { label: 'Verified open now', value: nOpen, final: open.length },
     { label: 'Strong matches', value: nStrong, final: openStrong.length },
     { label: 'Closing in 14 days', value: nClosing, final: closing.length },
   ]
@@ -220,27 +234,28 @@ export default function Discover() {
           <AnimatedHeadline text="Scholarships for you" />
         </h1>
         <p className="mt-3 max-w-2xl text-lg font-medium">
-          Sorted by how well you match. Add more to your profile and the scores
-          get sharper.
+          Sorted by eligibility clarity and fit. Unknown application windows are never marked open.
         </p>
-        <div className="mt-4 max-w-xs text-fg">
-          <Pick
-            id="catalogue-mode"
-            label="Catalogue"
-            value={origin}
-            onChange={(v) =>
-              startTransition(() => setOrigin(v as 'real' | 'sample'))
-            }
-          >
-            <option value="real">Genuine schemes</option>
-            <option value="sample">Demo mode</option>
-          </Pick>
+        <div className="mt-4 flex flex-wrap items-end gap-4 text-fg">
+          <div className="w-full max-w-xs">
+            <Pick
+              id="catalogue-mode"
+              label="Catalogue"
+              value={origin}
+              onChange={(v) =>
+                startTransition(() => setOrigin(v as 'real' | 'sample'))
+              }
+            >
+              <option value="real">Genuine schemes</option>
+              <option value="sample">Demo mode</option>
+            </Pick>
+          </div>
+          <Badge tone="plain" className="min-h-[44px] px-3 text-sm">
+            {origin === 'real'
+              ? 'Official scheme details verified; confirm live cycle on source page.'
+              : 'Fictional examples only; these cannot be used to apply.'}
+          </Badge>
         </div>
-        <p className="mt-2 text-sm">
-          {origin === 'real'
-            ? 'Official scheme details are verified; current application availability may be unknown.'
-            : 'Fictional examples only; these cannot be used to apply.'}
-        </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-3">
           {stats.map((st, i) => (
             <li
@@ -274,14 +289,20 @@ export default function Discover() {
           <h2 id="filters" className="sr-only">
             Search and filters
           </h2>
-          <div className="min-w-0 flex-1 basis-48">
+          <div className="relative min-w-0 flex-1 basis-48">
             <label htmlFor="search" className="sr-only">
               Search by name or provider (press / to jump here)
             </label>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+            >
+              <IconSearch size={17} />
+            </span>
             <input
               id="search"
               type="search"
-              className={controlClass}
+              className={cn(controlClass, 'pl-9')}
               placeholder="Search scholarships  ( / )"
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -292,20 +313,23 @@ export default function Discover() {
             aria-expanded={showFilters}
             aria-controls="filter-panel"
             onClick={() => setShowFilters((v) => !v)}
-            className="min-h-[44px] rounded-xl border-2 border-edge bg-surface px-4 font-bold shadow-hard-sm transition-[transform,box-shadow] duration-200 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none can-hover:hover:-translate-y-0.5"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-edge bg-surface px-3.5 font-bold shadow-hard-sm transition-[transform,box-shadow] duration-200 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none can-hover:hover:-translate-y-0.5"
           >
+            <IconFilter size={16} />
             Filters{activeFilters > 0 ? ` (${activeFilters})` : ''}
-            <span aria-hidden="true" className="ml-2 inline-block">
-              {showFilters ? '−' : '+'}
-            </span>
+            <span aria-hidden="true">{showFilters ? '−' : '+'}</span>
           </button>
           <button
             type="button"
             aria-expanded={showRadar}
             aria-controls="opportunity-radar-panel"
             onClick={() => setShowRadar((v) => !v)}
-            className="min-h-[44px] rounded-xl border-2 border-edge bg-surface px-4 font-bold shadow-hard-sm transition-[transform,box-shadow] duration-200 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none can-hover:hover:-translate-y-0.5"
+            className={cn(
+              'inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-edge px-3.5 font-bold shadow-hard-sm transition-[transform,box-shadow] duration-200 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none can-hover:hover:-translate-y-0.5',
+              showRadar ? 'bg-accent text-on-accent' : 'bg-surface text-fg',
+            )}
           >
+            <IconRadar size={16} />
             Opportunity radar
           </button>
           <p
@@ -449,7 +473,7 @@ export default function Discover() {
       {showRadar && (
         <div id="opportunity-radar-panel" className="mt-6">
           <RadarPanel
-            records={scholarshipCatalog.discover(origin)}
+            records={catalogByOrigin}
             profile={profile}
             preferences={{ field: fld, level: lvl }}
           />
@@ -466,12 +490,13 @@ export default function Discover() {
         </h2>
         {rows.length ? (
           <ul className="grid gap-5 md:grid-cols-2">
-            {rows.map(({ s, m }) => (
+            {rows.map(({ s, m, analysis }) => (
               <li key={s.id}>
                 <ScholarshipCard
                   s={s}
                   score={m.score}
                   checks={m.checks}
+                  analysis={analysis}
                   onQuickView={(sch, el) => {
                     trigger.current = el
                     setQuick(sch)
@@ -501,16 +526,17 @@ export default function Discover() {
         )}
         {closedRows.length > 0 && (
           <details className="mt-8">
-            <summary className="cursor-pointer rounded-xl border-2 border-edge bg-surface p-4 font-extrabold">
+            <summary className="min-h-[44px] cursor-pointer rounded-xl border-2 border-edge bg-surface p-4 font-extrabold">
               Closed ({closedRows.length})
             </summary>
             <ul className="mt-4 grid gap-5 md:grid-cols-2">
-              {closedRows.map(({ s, m }) => (
+              {closedRows.map(({ s, m, analysis }) => (
                 <li key={s.id} className="opacity-75">
                   <ScholarshipCard
                     s={s}
                     score={m.score}
                     checks={m.checks}
+                    analysis={analysis}
                     onQuickView={(sch, el) => {
                       trigger.current = el
                       setQuick(sch)

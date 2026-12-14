@@ -13,6 +13,14 @@ import { buildPlannerQueue } from '../lib/planner'
 import { buildOpportunityRadar } from '../lib/radar'
 import { SegmentedMeter } from '../components/SegmentedMeter'
 import { Due } from '../components/Due'
+import {
+  IconBoard,
+  IconCalendar,
+  IconDocs,
+  IconRadar,
+  IconWallet,
+} from '../components/Icons'
+import { Badge } from '../components/ui/Badge'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 
@@ -22,10 +30,7 @@ export default function Dashboard() {
   const docReadiness = useApp((s) => s.docReadiness)
   const annualExpense = useApp((s) => s.annualExpense)
 
-  const radar = useMemo(
-    () => buildOpportunityRadar(REAL, profile),
-    [profile],
-  )
+  const radar = useMemo(() => buildOpportunityRadar(REAL, profile), [profile])
   const planner = useMemo(
     () => buildPlannerQueue(apps, DATA, docReadiness),
     [apps, docReadiness],
@@ -63,14 +68,16 @@ export default function Dashboard() {
   const hints = useMemo(() => profileHints(profile), [profile])
 
   const priorityActions = useMemo(() => {
-    const items: { label: string; to: string; note: string }[] = planner.tasks
-      .filter((t) => !t.done)
-      .slice(0, 3)
-      .map((t) => ({
-        label: t.title,
-        to: `/tracker?tab=planner`,
-        note: t.detail,
-      }))
+    const items: { label: string; to: string; note: string; tag: string }[] =
+      planner.tasks
+        .filter((t) => !t.done)
+        .slice(0, 3)
+        .map((t) => ({
+          label: t.title,
+          to: `/tracker?tab=planner`,
+          note: t.detail,
+          tag: t.priority === 'urgent' ? 'Urgent' : 'Task',
+        }))
 
     if (!items.length) {
       if (!profile.level) {
@@ -78,13 +85,15 @@ export default function Dashboard() {
           label: 'Complete your basic student profile',
           to: '/onboarding',
           note: 'Add study level and details to score real schemes.',
+          tag: 'Setup',
         })
       }
       if (!apps.length) {
         items.push({
           label: 'Shortlist your first scholarship',
           to: '/discover',
-          note: 'Browse real scholarships and save ones worth verifying.',
+          note: 'Browse genuine schemes and save ones worth verifying.',
+          tag: 'Discover',
         })
       }
       const nextRadar = radar.verifiedReady[0] ?? radar.needsVerification[0]
@@ -93,6 +102,7 @@ export default function Dashboard() {
           label: `Review ${nextRadar.s.name}`,
           to: `/s/${nextRadar.s.id}`,
           note: statusText(nextRadar.analysis.status),
+          tag: 'Radar',
         })
       }
     }
@@ -101,16 +111,17 @@ export default function Dashboard() {
 
   const radarHighlights = useMemo(
     () =>
-      [...radar.verifiedReady, ...radar.needsVerification, ...radar.profileGapMatches].slice(
-        0,
-        4,
-      ),
+      [
+        ...radar.verifiedReady,
+        ...radar.needsVerification,
+        ...radar.profileGapMatches,
+      ].slice(0, 4),
     [radar],
   )
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm font-bold text-accent-text">
             Your command centre
@@ -122,7 +133,7 @@ export default function Dashboard() {
         </div>
         <div className="flex flex-wrap gap-2">
           <ButtonLink to="/tracker?tab=planner" variant="ghost">
-            Open planner
+            <IconCalendar size={17} /> Open planner
           </ButtonLink>
           <ButtonLink to="/discover" variant="primary">
             Find more matches
@@ -142,12 +153,12 @@ export default function Dashboard() {
             </h2>
             <Link
               to="/tracker?tab=planner"
-              className="text-sm font-bold underline underline-offset-2"
+              className="inline-flex min-h-[44px] items-center text-sm font-bold underline underline-offset-2"
             >
               View queue
             </Link>
           </div>
-          <ol className="mt-4 grid gap-3">
+          <ol className="mt-3 grid gap-3">
             {priorityActions.map((action, index) => (
               <li
                 key={action.label}
@@ -157,13 +168,18 @@ export default function Dashboard() {
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <Link
-                    to={action.to}
-                    className="font-bold underline-offset-2 can-hover:hover:underline"
-                  >
-                    {action.label}
-                  </Link>
-                  <p className="text-xs opacity-90">{action.note}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to={action.to}
+                      className="font-bold underline-offset-2 can-hover:hover:underline"
+                    >
+                      {action.label}
+                    </Link>
+                    <span className="rounded border border-inverse-text/60 px-1.5 py-0.5 text-[11px] font-bold">
+                      {action.tag}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs opacity-90">{action.note}</p>
                 </div>
               </li>
             ))}
@@ -171,9 +187,14 @@ export default function Dashboard() {
         </Card>
 
         <Card as="section" aria-labelledby="profile" className="lg:col-span-5">
-          <h2 id="profile" className="text-xl font-extrabold">
-            Profile & document readiness
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="profile" className="flex items-center gap-2 text-xl font-extrabold">
+              <IconDocs size={18} /> Readiness & profile
+            </h2>
+            <Badge tone="paper">
+              {completeness.filled}/{completeness.total} fields
+            </Badge>
+          </div>
           <SegmentedMeter
             value={completeness.filled}
             max={completeness.total || 1}
@@ -181,12 +202,13 @@ export default function Dashboard() {
             className="my-3"
             label={`${completeness.filled} of ${completeness.total} relevant profile details added`}
           />
-          <p className="text-sm font-bold">
-            {completeness.filled} of {completeness.total} relevant profile details ·{' '}
-            {docsSummary.totalReady} doc{docsSummary.totalReady === 1 ? '' : 's'} ready,{' '}
-            {docsSummary.missingAcrossApps.length} pending across active apps
-          </p>
-          <p className="mt-2 text-sm text-muted">
+          <div className="flex flex-wrap gap-2 text-xs">
+            <Badge tone="accent">{docsSummary.totalReady} docs ready</Badge>
+            <Badge tone="plain">
+              {docsSummary.missingAcrossApps.length} pending for active apps
+            </Badge>
+          </div>
+          <p className="mt-2.5 text-sm text-muted">
             {hints[0]?.text ??
               'Profile fields for supported checks are filled.'}{' '}
             Sharing sensitive details stays optional.
@@ -209,17 +231,17 @@ export default function Dashboard() {
 
         <Card as="section" aria-labelledby="pipeline" className="lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="pipeline" className="text-xl font-extrabold">
-              Application progress
+            <h2 id="pipeline" className="flex items-center gap-2 text-xl font-extrabold">
+              <IconBoard size={18} /> Application progress
             </h2>
             <Link
               to="/tracker"
-              className="text-sm font-bold underline underline-offset-2"
+              className="inline-flex min-h-[44px] items-center text-sm font-bold underline underline-offset-2"
             >
               Open board
             </Link>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+          <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
             {ACTIVE_STATUSES.map((status) => (
               <div key={status} className="text-center">
                 <div className="grid h-12 place-items-center rounded-lg border-2 border-edge bg-paper font-head text-xl font-extrabold">
@@ -229,7 +251,7 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
-          <div className="mt-3 flex flex-wrap gap-3 border-t-2 border-edge pt-2 text-xs font-bold text-muted">
+          <div className="mt-3 flex flex-wrap gap-3 border-t-2 border-edge pt-2.5 text-xs font-bold text-muted">
             {OUTCOME_STATUSES.map((st) => (
               <span key={st}>
                 {STATUS_LABEL[st]}:{' '}
@@ -242,14 +264,22 @@ export default function Dashboard() {
         </Card>
 
         <Card as="section" aria-labelledby="deadline" className="lg:col-span-7">
-          <h2 id="deadline" className="text-xl font-extrabold">
-            Next 30 days (verified deadlines)
-          </h2>
-          <div className="mt-4 flex h-10 gap-1" aria-hidden="true">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="deadline" className="flex items-center gap-2 text-xl font-extrabold">
+              <IconCalendar size={18} /> Next 30 days (verified deadlines)
+            </h2>
+            <Link
+              to="/tracker?tab=planner"
+              className="inline-flex min-h-[44px] items-center text-sm font-bold underline underline-offset-2"
+            >
+              Personal targets
+            </Link>
+          </div>
+          <div className="mt-3 flex h-10 gap-1" aria-hidden="true">
             {Array.from({ length: 30 }, (_, index) => (
               <span
                 key={index}
-                className={`flex-1 border-2 border-edge ${
+                className={`flex-1 rounded-sm border-2 border-edge ${
                   DATA.some(
                     (s) => tracked.has(s.id) && daysLeft(s.deadline) === index,
                   )
@@ -287,22 +317,26 @@ export default function Dashboard() {
           aria-labelledby="recommended"
           className="lg:col-span-8"
         >
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="recommended" className="text-xl font-extrabold">
-              Opportunity radar
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="recommended" className="flex items-center gap-2 text-xl font-extrabold">
+              <IconRadar size={18} /> Opportunity radar
             </h2>
             <Link
               to="/discover"
-              className="text-sm font-bold underline underline-offset-2"
+              className="inline-flex min-h-[44px] items-center text-sm font-bold underline underline-offset-2"
             >
               Explore all
             </Link>
           </div>
-          <p className="mt-1 text-xs text-muted">
-            Verified open: {radar.verifiedReady.length} · Requires verification:{' '}
-            {radar.needsVerification.length} · Missing profile checks:{' '}
-            {radar.profileGapMatches.length}
-          </p>
+          <div className="mt-1 flex flex-wrap gap-2 text-xs">
+            <Badge tone="accent">Verified open: {radar.verifiedReady.length}</Badge>
+            <Badge tone="paper">
+              Requires verification: {radar.needsVerification.length}
+            </Badge>
+            <Badge tone="plain">
+              Missing profile info: {radar.profileGapMatches.length}
+            </Badge>
+          </div>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {radarHighlights.map(({ s, analysis, needsVerification, gaps }) => (
               <li
@@ -316,7 +350,7 @@ export default function Dashboard() {
                   >
                     {s.name}
                   </Link>
-                  <p className="text-xs text-muted">
+                  <p className="mt-0.5 text-xs text-muted">
                     {s.benefits?.[0] ?? money(s.amount)}
                   </p>
                   <p className="mt-1 text-xs font-bold text-accent-text">
@@ -340,28 +374,34 @@ export default function Dashboard() {
 
         <Card as="section" aria-labelledby="funding" className="lg:col-span-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="funding" className="text-xl font-extrabold">
-              Funding overview
+            <h2 id="funding" className="flex items-center gap-2 text-xl font-extrabold">
+              <IconWallet size={18} /> Funding overview
             </h2>
             <Link
               to="/tracker?tab=funding"
-              className="text-sm font-bold underline underline-offset-2"
+              className="inline-flex min-h-[44px] items-center text-sm font-bold underline underline-offset-2"
             >
               Details
             </Link>
           </div>
-          <p className="mt-3 text-xs font-bold text-muted">Confirmed awards</p>
-          <p className="font-head text-3xl font-extrabold">
-            {money(funding.confirmedTotal)}
-          </p>
-          <p className="mt-2 text-xs font-bold text-muted">
-            Combinable active potential
-          </p>
-          <p className="font-head text-2xl font-extrabold">
-            {money(funding.potentialCombinableTotal)}
-          </p>
+          <div className="mt-3 space-y-2">
+            <div className="rounded-xl border-2 border-edge bg-paper p-3">
+              <p className="text-xs font-bold text-muted">Confirmed awards</p>
+              <p className="font-head text-3xl font-extrabold">
+                {money(funding.confirmedTotal)}
+              </p>
+            </div>
+            <div className="rounded-xl border-2 border-edge bg-surface p-3">
+              <p className="text-xs font-bold text-muted">
+                Combinable active potential
+              </p>
+              <p className="font-head text-2xl font-extrabold">
+                {money(funding.potentialCombinableTotal)}
+              </p>
+            </div>
+          </div>
           {funding.confirmedGap !== null && (
-            <p className="mt-2 text-xs font-bold">
+            <p className="mt-3 text-xs font-bold">
               Confirmed funding gap: {money(funding.confirmedGap)}
             </p>
           )}
@@ -369,7 +409,7 @@ export default function Dashboard() {
             Excludes{' '}
             {funding.potentialUnknownItems.length +
               funding.confirmedUnknownItems.length}{' '}
-            unspecified amount(s) and avoids double-counting incompatible awards.
+            unspecified amount(s) and prevents double-counting overlaps.
           </p>
         </Card>
       </div>

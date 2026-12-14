@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useUI } from '../lib/ui-store'
 import { DUR, pageEnter, useMotion } from '../lib/motion'
+import { cn } from '../lib/utils'
 import { Confetti } from './Confetti'
 import { HelpDialog } from './HelpDialog'
 import { Stepper } from './Stepper'
@@ -99,7 +100,6 @@ function useScrollReveal(routeKey: string, off: boolean) {
         const pos = getComputedStyle(el).position
         if (pos === 'fixed' || pos === 'sticky') return
         const r = el.getBoundingClientRect()
-        // Very tall containers are skipped; the cards inside them reveal one by one.
         if (r.height > window.innerHeight * 1.2) return
         if (r.top > window.innerHeight * 0.92) {
           el.dataset.reveal = 'pending'
@@ -131,7 +131,7 @@ function useScrollReveal(routeKey: string, off: boolean) {
   }, [routeKey, off])
 }
 
-const Icon = ({ dark }: { dark: boolean }) =>
+const ThemeIcon = ({ dark }: { dark: boolean }) =>
   dark ? (
     <svg
       aria-hidden="true"
@@ -160,19 +160,21 @@ const Icon = ({ dark }: { dark: boolean }) =>
   )
 
 const motionToggleClass =
-  'min-h-[44px] rounded-xl border-2 border-edge bg-surface px-3 text-sm font-bold shadow-hard-sm aria-pressed:bg-[var(--fill-ink)] aria-pressed:text-[var(--on-ink)]'
+  'min-h-[44px] rounded-xl border-2 border-edge bg-surface px-3 text-sm font-bold text-fg shadow-hard-sm transition-transform active:translate-y-0.5 active:shadow-none aria-pressed:bg-[var(--fill-ink)] aria-pressed:text-[var(--on-ink)]'
+
+const iconButtonClass =
+  'grid h-11 w-11 place-items-center rounded-xl border-2 border-edge bg-surface font-bold text-fg shadow-hard-sm transition-transform active:translate-x-0.5 active:translate-y-0.5 active:shadow-none'
 
 export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
-  const {
-    theme,
-    toggleTheme,
-    setHelp,
-    reduceMotion: motionChoice,
-    toggleReduceMotion,
-    setCommandOpen,
-    toast,
-  } = useUI()
+  const theme = useUI((s) => s.theme)
+  const toggleTheme = useUI((s) => s.toggleTheme)
+  const setHelp = useUI((s) => s.setHelp)
+  const motionChoice = useUI((s) => s.reduceMotion)
+  const toggleReduceMotion = useUI((s) => s.toggleReduceMotion)
+  const setCommandOpen = useUI((s) => s.setCommandOpen)
+  const toast = useUI((s) => s.toast)
+
   const { reduce } = useMotion()
   const systemReduced = !!useReducedMotion()
   const main = useRef<HTMLElement>(null)
@@ -184,7 +186,10 @@ export function Layout({ children }: { children: ReactNode }) {
   useScrollReveal(pathname, reduce)
 
   useEffect(() => {
-    const warn = () => toast('Storage is unavailable or unreadable. Changes may not be saved; your existing data has not been cleared.')
+    const warn = () =>
+      toast(
+        'Storage is unavailable or unreadable. Changes may not be saved; your existing data has not been cleared.',
+      )
     if (storageHasError) warn()
     window.addEventListener('grantly-storage-error', warn)
     return () => window.removeEventListener('grantly-storage-error', warn)
@@ -214,7 +219,6 @@ export function Layout({ children }: { children: ReactNode }) {
     if (!reduce) setWipe((w) => w + 1)
   }, [pathname, reduce])
 
-  // Safety net: never leave the transition overlay on screen if its animation is interrupted.
   useEffect(() => {
     if (wipe === 0) return
     const id = window.setTimeout(
@@ -236,6 +240,8 @@ export function Layout({ children }: { children: ReactNode }) {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  const onDashboard = pathname.startsWith('/dashboard')
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -270,32 +276,57 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       )}
       <header
-        className={
-          scrolled
-            ? 'border-b-2 border-edge bg-surface shadow-hard-sm'
-            : 'border-b-2 border-transparent bg-surface'
-        }
+        className={cn(
+          'border-b-2 bg-surface transition-shadow duration-150',
+          scrolled ? 'border-edge shadow-hard-sm' : 'border-transparent',
+        )}
       >
         <div className="mx-auto max-w-6xl px-4 py-3">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <Link
-              to="/"
-              className="inline-flex min-h-[44px] items-center font-head text-3xl font-extrabold"
-            >
-              <span
-                aria-hidden="true"
-                className="logo-mark mr-2 inline-grid h-9 w-9 place-items-center rounded-lg border-2 border-edge bg-accent text-xl text-on-accent shadow-hard-sm"
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Link
+                to="/"
+                className="inline-flex min-h-[44px] items-center font-head text-3xl font-extrabold"
               >
-                G
-              </span>
-              Grantly<span className="text-accent">.</span>
-            </Link>
-            <div className="flex gap-2">
+                <span
+                  aria-hidden="true"
+                  className="logo-mark mr-2 inline-grid h-9 w-9 place-items-center rounded-lg border-2 border-edge bg-accent text-xl text-on-accent shadow-hard-sm"
+                >
+                  G
+                </span>
+                Grantly<span className="text-accent">.</span>
+              </Link>
+              <Link
+                to="/dashboard"
+                aria-current={onDashboard ? 'page' : undefined}
+                className={cn(
+                  'hidden min-h-[44px] items-center rounded-xl border-2 border-edge px-3 text-sm font-bold shadow-hard-sm sm:inline-flex',
+                  onDashboard
+                    ? 'bg-fill-ink text-on-ink'
+                    : 'bg-surface text-fg',
+                )}
+              >
+                Dashboard
+              </Link>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                to="/dashboard"
+                aria-current={onDashboard ? 'page' : undefined}
+                className={cn(
+                  'inline-flex min-h-[44px] items-center rounded-xl border-2 border-edge px-2.5 text-xs font-extrabold shadow-hard-sm sm:hidden',
+                  onDashboard
+                    ? 'bg-fill-ink text-on-ink'
+                    : 'bg-surface text-fg',
+                )}
+              >
+                Dash
+              </Link>
               <button
                 type="button"
                 onClick={() => setCommandOpen(true)}
                 aria-label="Open command palette"
-                className="grid h-11 w-11 place-items-center rounded-xl border-2 border-edge bg-surface font-bold shadow-hard-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                className={iconButtonClass}
               >
                 <span aria-hidden="true">⌘</span>
               </button>
@@ -303,7 +334,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setHelp(true)}
                 aria-label="Keyboard shortcuts"
-                className="grid h-11 w-11 place-items-center rounded-xl border-2 border-edge bg-surface font-bold shadow-hard-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                className={iconButtonClass}
               >
                 <span aria-hidden="true">?</span>
               </button>
@@ -312,9 +343,9 @@ export function Layout({ children }: { children: ReactNode }) {
                 onClick={toggleTheme}
                 aria-pressed={theme === 'dark'}
                 aria-label="Dark mode"
-                className="grid h-11 w-11 place-items-center rounded-xl border-2 border-edge bg-surface shadow-hard-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                className={iconButtonClass}
               >
-                <Icon dark={theme === 'dark'} />
+                <ThemeIcon dark={theme === 'dark'} />
               </button>
               <button
                 type="button"
@@ -346,24 +377,28 @@ export function Layout({ children }: { children: ReactNode }) {
           </motion.div>
         </main>
         <footer className="border-t-2 border-edge bg-surface px-4 py-6 text-center text-sm text-muted">
-          <p>
-            Genuine schemes use official sources; application availability may be unknown. Demo records are fictional.
-          </p>
-          <button
-            type="button"
-            onClick={() => setDataDialog(true)}
-            className="mt-3 font-bold text-fg underline underline-offset-2"
-          >
-            How we check our data
-          </button>
-          <button
-            type="button"
-            onClick={toggleReduceMotion}
-            aria-pressed={reduce}
-            className={`mt-3 text-fg ${motionToggleClass}`}
-          >
-            Reduce motion
-          </button>
+          <div className="mx-auto max-w-4xl">
+            <p>
+              Genuine schemes use official sources; application availability may be unknown. Demo records are fictional. Your profile and workspace stay in local browser storage.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setDataDialog(true)}
+                className="min-h-[44px] rounded-xl border-2 border-edge bg-paper px-4 font-bold text-fg underline-offset-2 can-hover:hover:underline"
+              >
+                How we check our data
+              </button>
+              <button
+                type="button"
+                onClick={toggleReduceMotion}
+                aria-pressed={reduce}
+                className={motionToggleClass}
+              >
+                Reduce motion
+              </button>
+            </div>
+          </div>
         </footer>
         <AnimatePresence>
           {wipe > 0 && !reduce && (

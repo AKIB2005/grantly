@@ -5,8 +5,11 @@ import { useActions } from '../lib/actions'
 import { CheckRow } from './CheckRow'
 import { Dialog } from './Dialog'
 import { Due } from './Due'
+import { IconExternal } from './Icons'
 import { RatchetRing } from './RatchetRing'
+import { Badge } from './ui/Badge'
 import { Button, ButtonLink } from './ui/Button'
+import { applicationStatus } from '../lib/dates'
 import { analyse, statusText } from '../lib/intelligence'
 
 type Props = { s: Sch | null; onClose: () => void }
@@ -42,6 +45,14 @@ export function QuickView({ s, onClose }: Props) {
           <div className="flex items-center gap-4">
             <RatchetRing value={m.score} size={88} />
             <div>
+              <div className="mb-1 flex flex-wrap gap-1.5">
+                <Badge tone={s.isSample ? 'plain' : 'accent'}>
+                  {s.isSample ? 'Sample' : 'Real'}
+                </Badge>
+                <Badge tone="paper">
+                  Availability: {applicationStatus(s)}
+                </Badge>
+              </div>
               <p
                 data-testid="quick-view-provider"
                 className="text-sm text-muted"
@@ -87,6 +98,16 @@ export function QuickView({ s, onClose }: Props) {
             <ButtonLink to={`/s/${s.id}`} variant="ghost" onClick={onClose}>
               Open full details
             </ButtonLink>
+            {s.sourceUrl && (
+              <a
+                href={s.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-edge bg-paper px-3 text-sm font-bold"
+              >
+                Official page <IconExternal size={14} />
+              </a>
+            )}
           </div>
         </div>
       )}

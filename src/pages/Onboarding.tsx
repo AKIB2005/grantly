@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { REAL } from '../data'
 import { match } from '../match'
@@ -85,10 +85,14 @@ export default function Onboarding() {
     if (validate()) go(step + 1)
   }
 
-  const matches = REAL.filter((s) => {
-    const m = match(s, profile)
-    return m.eligibility === 'eligible' && m.score >= 70
-  }).length
+  const matches = useMemo(
+    () =>
+      REAL.filter((s) => {
+        const m = match(s, profile)
+        return m.eligibility === 'eligible' && m.score >= 70
+      }).length,
+    [profile],
+  )
   const cur = STEPS[step]
   const canSkip = step === 1 || step === 2
 

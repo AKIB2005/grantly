@@ -8,6 +8,7 @@ import {
 } from '../lib/backup'
 import { useUI } from '../lib/ui-store'
 import { Dialog } from './Dialog'
+import { IconBackup } from './Icons'
 import { Button } from './ui/Button'
 import { Card } from './ui/Card'
 
@@ -60,8 +61,8 @@ export function BackupPanel() {
 
   return (
     <Card as="section" aria-labelledby="backup-heading">
-      <h2 id="backup-heading" className="text-xl font-extrabold">
-        Local backup and recovery
+      <h2 id="backup-heading" className="flex items-center gap-2 text-xl font-extrabold">
+        <IconBackup size={18} /> Local backup and recovery
       </h2>
       <p className="mt-2 text-sm text-muted">
         Save or restore your profile, tracker lifecycle, planning dates, and document readiness locally.

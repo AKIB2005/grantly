@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { memo, lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { LayoutGroup, motion } from 'framer-motion'
 import { Link, useSearchParams } from 'react-router-dom'
 import { DATA, type Sch } from '../data'
@@ -33,8 +33,15 @@ import { buildPlannerQueue } from '../lib/planner'
 import { useUI } from '../lib/ui-store'
 import { cn } from '../lib/utils'
 import { Due } from '../components/Due'
+import {
+  IconBoard,
+  IconCalendar,
+  IconDocs,
+  IconWallet,
+} from '../components/Icons'
 import { SegmentedMeter } from '../components/SegmentedMeter'
 import { Stamp } from '../components/Stamp'
+import { Badge } from '../components/ui/Badge'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { controlClass } from '../components/ui/Field'
@@ -54,23 +61,23 @@ const FundingPanel = lazy(() =>
 type Item = { a: Tracked; s: Sch }
 type TabId = 'board' | 'planner' | 'documents' | 'funding'
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'board', label: 'Lifecycle' },
-  { id: 'planner', label: 'Planner' },
-  { id: 'documents', label: 'Documents' },
-  { id: 'funding', label: 'Funding' },
+const TABS: { id: TabId; label: string; Icon: typeof IconBoard }[] = [
+  { id: 'board', label: 'Lifecycle', Icon: IconBoard },
+  { id: 'planner', label: 'Planner', Icon: IconCalendar },
+  { id: 'documents', label: 'Documents', Icon: IconDocs },
+  { id: 'funding', label: 'Funding', Icon: IconWallet },
 ]
 
-function TrackerCard({ item }: { item: Item }) {
+const TrackerCard = memo(function TrackerCard({ item }: { item: Item }) {
   const { a, s } = item
+  const docReadiness = useApp((st) => st.docReadiness)
   const {
-    docReadiness,
     note,
     setAppDocOverride,
     setPersonalDeadline,
     setRenewal,
     setAwardedAmount,
-  } = useApp()
+  } = useApp.getState()
   const { moveTo, removeWithUndo } = useActions()
   const { tr } = useMotion()
 
@@ -148,18 +155,21 @@ function TrackerCard({ item }: { item: Item }) {
         </div>
       )}
 
-      <fieldset className="mt-2.5">
-        <legend className="text-xs font-bold">Documents readiness</legend>
+      <details className="mt-2.5 rounded-xl border-2 border-edge bg-paper/40 p-2.5" open={docSummary.missing.length > 0}>
+        <summary className="cursor-pointer text-xs font-extrabold">
+          Documents: {docSummary.readyCount + docSummary.naCount}/{docSummary.items.length || 0} ready
+          {docSummary.missing.length > 0 ? ` (${docSummary.missing.length} pending)` : ''}
+        </summary>
         {!s.isSample && !s.documentsKnown && (
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-2 text-xs text-muted">
             Document requirements not verified.
           </p>
         )}
-        <ul className="mt-1 space-y-1.5">
+        <ul className="mt-2 space-y-1.5">
           {docSummary.items.map((doc) => (
             <li
               key={doc.name}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-edge/40 bg-paper/50 px-2 py-1 text-xs"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-edge/40 bg-surface px-2.5 py-1.5 text-xs"
             >
               <span className="font-medium">{doc.name}</span>
               <select
@@ -173,7 +183,7 @@ function TrackerCard({ item }: { item: Item }) {
                     val === 'shared' ? null : (val as DocStatus),
                   )
                 }}
-                className="min-h-[36px] rounded-lg border border-edge bg-surface px-2 text-xs font-bold text-fg"
+                className="min-h-[44px] rounded-lg border border-edge bg-paper px-2 text-xs font-bold text-fg"
               >
                 <option value="shared">
                   Shared ({docReadiness[doc.name]?.status ?? (a.docs.includes(doc.name) ? 'ready' : 'pending')})
@@ -185,7 +195,7 @@ function TrackerCard({ item }: { item: Item }) {
             </li>
           ))}
         </ul>
-      </fieldset>
+      </details>
 
       {a.status === 'awarded' && (
         <div className="mt-2">
@@ -210,29 +220,34 @@ function TrackerCard({ item }: { item: Item }) {
       )}
 
       {showRenewal && (
-        <div className="mt-2 space-y-1.5 rounded-xl border-2 border-edge bg-paper p-2.5">
-          <label htmlFor={`ren-d-${s.id}`} className="block text-xs font-bold">
-            Renewal review date
-          </label>
-          <input
-            id={`ren-d-${s.id}`}
-            type="date"
-            value={a.renewalDate ?? ''}
-            onChange={(e) => setRenewal(s.id, e.target.value || null)}
-            className="min-h-[44px] w-full rounded-xl border-2 border-edge bg-surface px-2 text-xs text-fg"
-          />
-          <label htmlFor={`ren-n-${s.id}`} className="block text-xs font-bold">
-            Renewal conditions / notes
-          </label>
-          <input
-            id={`ren-n-${s.id}`}
-            type="text"
-            value={a.renewalNotes ?? ''}
-            onChange={(e) => setRenewal(s.id, a.renewalDate ?? null, e.target.value)}
-            placeholder="e.g. Maintain 75% attendance and pass exams"
-            className="min-h-[44px] w-full rounded-xl border-2 border-edge bg-surface px-2 text-xs text-fg"
-          />
-        </div>
+        <details className="mt-2 rounded-xl border-2 border-edge bg-paper p-2.5" open={Boolean(a.renewalDate || a.renewalNotes)}>
+          <summary className="cursor-pointer text-xs font-extrabold">
+            Renewal tracking{a.renewalDate ? ` · ${formatShortDate(a.renewalDate)}` : ''}
+          </summary>
+          <div className="mt-2 space-y-1.5">
+            <label htmlFor={`ren-d-${s.id}`} className="block text-xs font-bold">
+              Renewal review date
+            </label>
+            <input
+              id={`ren-d-${s.id}`}
+              type="date"
+              value={a.renewalDate ?? ''}
+              onChange={(e) => setRenewal(s.id, e.target.value || null)}
+              className="min-h-[44px] w-full rounded-xl border-2 border-edge bg-surface px-2 text-xs text-fg"
+            />
+            <label htmlFor={`ren-n-${s.id}`} className="block text-xs font-bold">
+              Renewal conditions / notes
+            </label>
+            <input
+              id={`ren-n-${s.id}`}
+              type="text"
+              value={a.renewalNotes ?? ''}
+              onChange={(e) => setRenewal(s.id, a.renewalDate ?? null, e.target.value)}
+              placeholder="e.g. Maintain 75% attendance and pass exams"
+              className="min-h-[44px] w-full rounded-xl border-2 border-edge bg-surface px-2 text-xs text-fg"
+            />
+          </div>
+        </details>
       )}
 
       <label htmlFor={`n-${s.id}`} className="mt-2 block text-xs font-bold">
@@ -283,7 +298,7 @@ function TrackerCard({ item }: { item: Item }) {
       </div>
     </motion.li>
   )
-}
+})
 
 export default function Tracker() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -481,17 +496,17 @@ export default function Tracker() {
         aria-label="Tracker sections"
         className="mt-6 flex flex-wrap gap-2"
       >
-        {TABS.map((tab, idx) => {
-          const selected = activeTab === tab.id
+        {TABS.map(({ id, label, Icon }, idx) => {
+          const selected = activeTab === id
           return (
             <button
-              key={tab.id}
-              id={`tab-${tab.id}`}
+              key={id}
+              id={`tab-${id}`}
               role="tab"
               type="button"
               aria-selected={selected}
-              aria-controls={`panel-${tab.id}`}
-              onClick={() => setTab(tab.id)}
+              aria-controls={`panel-${id}`}
+              onClick={() => setTab(id)}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowRight') {
                   e.preventDefault()
@@ -502,22 +517,23 @@ export default function Tracker() {
                 }
               }}
               className={cn(
-                'min-h-[44px] rounded-xl border-2 border-edge px-4 text-sm font-extrabold shadow-hard-sm transition-transform active:translate-y-0.5',
+                'inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-edge px-4 text-sm font-extrabold shadow-hard-sm transition-transform active:translate-y-0.5',
                 selected
                   ? 'bg-accent text-on-accent'
                   : 'bg-surface text-fg',
               )}
             >
-              {tab.label}
-              {tab.id === 'planner' && planner.tasks.filter((t) => !t.done).length > 0 && (
-                <span className="ml-2 rounded-md border border-edge bg-surface px-1.5 text-xs text-fg">
+              <Icon size={16} />
+              {label}
+              {id === 'planner' && planner.tasks.filter((t) => !t.done).length > 0 && (
+                <Badge tone="plain">
                   {planner.tasks.filter((t) => !t.done).length}
-                </span>
+                </Badge>
               )}
-              {tab.id === 'documents' && docCentre.missingAcrossApps.length > 0 && (
-                <span className="ml-2 rounded-md border border-edge bg-surface px-1.5 text-xs text-fg">
+              {id === 'documents' && docCentre.missingAcrossApps.length > 0 && (
+                <Badge tone="plain">
                   {docCentre.missingAcrossApps.length}
-                </span>
+                </Badge>
               )}
             </button>
           )
