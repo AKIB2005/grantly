@@ -24,7 +24,7 @@ import { controlClass } from '../components/ui/Field'
 import { Sticker } from '../components/ui/Sticker'
 import { AnimatedHeadline } from '../components/AnimatedHeadline'
 import { useCountUp } from '../lib/hooks'
-import { useMotion } from '../lib/motion'
+import { panelReveal, useMotion } from '../lib/motion'
 import { useMatches } from '../lib/matches'
 import { rankOpportunities } from '../lib/intelligence'
 import { cn } from '../lib/utils'
@@ -78,7 +78,7 @@ export default function Discover() {
   const [quick, setQuick] = useState<Sch | null>(null)
   const trigger = useRef<HTMLElement | null>(null)
   const deferredQuery = useDeferredValue(q)
-  const { tr } = useMotion()
+  const { reduce } = useMotion()
   const [showFilters, setShowFilters] = useState(() => {
     try {
       return window.matchMedia('(min-width: 1024px)').matches
@@ -349,11 +349,10 @@ export default function Discover() {
             key="panel"
             id="filter-panel"
             data-no-reveal
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={tr({ duration: 0.4, ease: [0.16, 1, 0.3, 1] })}
-            className="overflow-hidden"
+            variants={panelReveal}
+            initial={reduce ? false : 'hidden'}
+            animate="show"
+            exit={reduce ? undefined : 'exit'}
           >
             <Card className="mt-4">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -470,15 +469,26 @@ export default function Discover() {
         )}
       </AnimatePresence>
 
-      {showRadar && (
-        <div id="opportunity-radar-panel" className="mt-6">
-          <RadarPanel
-            records={catalogByOrigin}
-            profile={profile}
-            preferences={{ field: fld, level: lvl }}
-          />
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {showRadar && (
+          <motion.div
+            key="radar"
+            id="opportunity-radar-panel"
+            data-no-reveal
+            variants={panelReveal}
+            initial={reduce ? false : 'hidden'}
+            animate="show"
+            exit={reduce ? undefined : 'exit'}
+            className="mt-6"
+          >
+            <RadarPanel
+              records={catalogByOrigin}
+              profile={profile}
+              preferences={{ field: fld, level: lvl }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <section
         aria-labelledby="results"

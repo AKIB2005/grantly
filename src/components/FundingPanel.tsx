@@ -4,6 +4,7 @@ import { DATA, type Sch } from '../data'
 import { money } from '../match'
 import { useApp, type App as TrackedApp } from '../store'
 import { calculateFundingOverview } from '../lib/funding'
+import { useCountUp } from '../lib/hooks'
 import { isActiveStatus } from '../lib/lifecycle'
 import { Card } from './ui/Card'
 import { controlClass } from './ui/Field'
@@ -16,12 +17,14 @@ export function FundingPanel({
 }) {
   const apps = useApp((st) => st.apps)
   const annualExpense = useApp((st) => st.annualExpense)
-  const { setAnnualExpense, setAwardedAmount, setExclusiveGroup } = useApp()
+  const { setAnnualExpense, setAwardedAmount, setExclusiveGroup } = useApp.getState()
 
   const overview = useMemo(
     () => calculateFundingOverview(apps, DATA, annualExpense),
     [apps, annualExpense],
   )
+  const shownConfirmed = useCountUp(overview.confirmedTotal)
+  const shownPotential = useCountUp(overview.potentialCombinableTotal)
 
   const awardedItems = items.filter((i) => i.a.status === 'awarded')
   const activeItems = items.filter((i) => isActiveStatus(i.a.status))
@@ -40,8 +43,11 @@ export function FundingPanel({
       <div className="grid gap-5 md:grid-cols-3">
         <Card className="bg-fill-ink text-on-ink">
           <p className="text-sm font-bold">Confirmed awards</p>
-          <p className="mt-2 font-head text-4xl font-extrabold">
-            {money(overview.confirmedTotal)}
+          <p
+            className="odometer mt-2 font-head text-4xl font-extrabold"
+            aria-label={money(overview.confirmedTotal)}
+          >
+            {money(shownConfirmed)}
           </p>
           <p className="mt-2 text-sm">
             Across {overview.confirmedNumericCount} awarded scholarship
@@ -53,8 +59,11 @@ export function FundingPanel({
 
         <Card>
           <p className="text-sm text-muted">Combinable active potential</p>
-          <p className="mt-2 font-head text-4xl font-extrabold">
-            {money(overview.potentialCombinableTotal)}
+          <p
+            className="odometer mt-2 font-head text-4xl font-extrabold"
+            aria-label={money(overview.potentialCombinableTotal)}
+          >
+            {money(shownPotential)}
           </p>
           <p className="mt-2 text-sm text-muted">
             {overview.excludedOverlapAmount > 0

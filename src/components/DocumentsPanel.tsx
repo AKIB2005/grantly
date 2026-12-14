@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { DATA, type Sch } from '../data'
 import { useApp, type App as TrackedApp, type DocStatus } from '../store'
 import { summarizeDocumentReadiness } from '../lib/documents'
+import { listRow, SPRING, useMotion } from '../lib/motion'
 import { useUI } from '../lib/ui-store'
 import { cn } from '../lib/utils'
 import { Button } from './ui/Button'
@@ -22,8 +24,9 @@ export function DocumentsPanel({
 }) {
   const apps = useApp((st) => st.apps)
   const docReadiness = useApp((st) => st.docReadiness)
-  const { setDocReadiness } = useApp()
+  const setDocReadiness = useApp.getState().setDocReadiness
   const toast = useUI((st) => st.toast)
+  const { reduce, tr } = useMotion()
   const [newDoc, setNewDoc] = useState('')
   const [filter, setFilter] = useState<'all' | 'missing'>('all')
 
@@ -129,11 +132,18 @@ export function DocumentsPanel({
           </h3>
           {shownRows.length ? (
             <ul className="mt-4 space-y-3">
-              {shownRows.map((row) => (
-                <li
-                  key={row.name}
-                  className="rounded-xl border-2 border-edge bg-surface p-3"
-                >
+              <AnimatePresence initial={false}>
+                {shownRows.map((row) => (
+                  <motion.li
+                    key={row.name}
+                    layout
+                    variants={listRow}
+                    initial={reduce ? false : 'hidden'}
+                    animate="show"
+                    exit={reduce ? undefined : 'exit'}
+                    transition={tr(SPRING.snappy)}
+                    className="rounded-xl border-2 border-edge bg-surface p-3"
+                  >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="font-extrabold">{row.name}</p>
@@ -157,7 +167,7 @@ export function DocumentsPanel({
                             aria-pressed={active}
                             onClick={() => setDocReadiness(row.name, opt.value)}
                             className={cn(
-                              'min-h-[44px] rounded-xl border-2 border-edge px-3 text-xs font-bold transition-transform active:translate-y-0.5',
+                              'min-h-[44px] rounded-xl border-2 border-edge px-3 text-xs font-bold transition-[transform,background-color] duration-150 active:scale-[0.97]',
                               active
                                 ? opt.value === 'ready'
                                   ? 'bg-accent text-on-accent'
@@ -191,8 +201,9 @@ export function DocumentsPanel({
                       className="min-h-[44px] w-full rounded-xl border-2 border-edge bg-paper px-3 text-sm text-fg placeholder:text-muted"
                     />
                   </div>
-                </li>
-              ))}
+                  </motion.li>
+                ))}
+              </AnimatePresence>
             </ul>
           ) : (
             <p className="mt-3 text-sm text-muted">

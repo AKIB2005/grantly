@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useUI } from '../lib/ui-store'
-import { DUR, pageEnter, useMotion } from '../lib/motion'
+import { DUR, pageEnter, SPRING, useMotion } from '../lib/motion'
 import { cn } from '../lib/utils'
 import { Confetti } from './Confetti'
 import { HelpDialog } from './HelpDialog'
@@ -345,7 +345,18 @@ export function Layout({ children }: { children: ReactNode }) {
                 aria-label="Dark mode"
                 className={iconButtonClass}
               >
-                <ThemeIcon dark={theme === 'dark'} />
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={theme}
+                    initial={reduce ? false : { rotate: -24, scale: 0.85, opacity: 0 }}
+                    animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                    exit={reduce ? undefined : { rotate: 24, scale: 0.85, opacity: 0 }}
+                    transition={reduce ? { duration: 0 } : { duration: DUR.fast }}
+                    className="grid place-items-center"
+                  >
+                    <ThemeIcon dark={theme === 'dark'} />
+                  </motion.span>
+                </AnimatePresence>
               </button>
               <button
                 type="button"
@@ -405,10 +416,10 @@ export function Layout({ children }: { children: ReactNode }) {
             <motion.div
               key={wipe}
               aria-hidden="true"
-              className="pointer-events-none fixed inset-0 z-[55] border-4 border-accent bg-surface"
-              initial={{ clipPath: 'circle(0% at 50% 50%)', opacity: 1 }}
-              animate={{ clipPath: 'circle(150% at 50% 50%)', opacity: 0 }}
-              transition={{ duration: DUR.slow, ease: 'easeOut' }}
+              className="pointer-events-none fixed inset-x-0 top-0 z-[76] h-1.5 origin-left bg-accent"
+              initial={{ scaleX: 0, opacity: 1 }}
+              animate={{ scaleX: 1, opacity: 0 }}
+              transition={{ duration: DUR.base, ease: 'easeOut' }}
               onAnimationComplete={() => setWipe(0)}
             />
           )}

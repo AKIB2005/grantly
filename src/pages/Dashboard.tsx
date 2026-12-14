@@ -11,6 +11,8 @@ import { relevantCompleteness, statusText } from '../lib/intelligence'
 import { ACTIVE_STATUSES, OUTCOME_STATUSES, STATUS_LABEL } from '../lib/lifecycle'
 import { buildPlannerQueue } from '../lib/planner'
 import { buildOpportunityRadar } from '../lib/radar'
+import { TACTILE_CARD_CLASS } from '../lib/motion'
+import { cn } from '../lib/utils'
 import { SegmentedMeter } from '../components/SegmentedMeter'
 import { Due } from '../components/Due'
 import {
@@ -341,7 +343,10 @@ export default function Dashboard() {
             {radarHighlights.map(({ s, analysis, needsVerification, gaps }) => (
               <li
                 key={s.id}
-                className="relative isolate flex items-start justify-between gap-3 rounded-xl border-2 border-edge bg-surface p-3 text-fg"
+                className={cn(
+                  'relative isolate flex items-start justify-between gap-3 rounded-xl border-2 border-edge bg-surface p-3 text-fg shadow-hard-sm',
+                  TACTILE_CARD_CLASS,
+                )}
               >
                 <div className="min-w-0">
                   <Link

@@ -18,7 +18,15 @@ import {
   IconWallet,
 } from '../components/Icons'
 import { DEMO_PROFILE, useApp } from '../store'
-import { SPRING, useMotion } from '../lib/motion'
+import {
+  chipPop,
+  heroBlock,
+  heroStagger,
+  SPRING,
+  TACTILE_CARD_CLASS,
+  useMotion,
+} from '../lib/motion'
+import { cn } from '../lib/utils'
 import { AnimatedHeadline } from '../components/AnimatedHeadline'
 
 const DEMO_SAMPLES = SAMPLE.slice(0, 5)
@@ -137,25 +145,35 @@ export default function Home() {
         className="hero-grid grid items-start gap-10 border-y-2 border-edge px-1 py-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"
         aria-labelledby="hero"
       >
-        <div>
-          <div className="mb-5 flex flex-wrap items-center gap-2">
-            <Sticker tone="accent" rotate={-2} className="float">
+        <motion.div
+          variants={heroStagger}
+          initial={reduce ? false : 'hidden'}
+          animate="show"
+        >
+          <motion.div
+            variants={heroBlock}
+            className="mb-5 flex flex-wrap items-center gap-2"
+          >
+            <Sticker tone="accent" rotate={-2}>
               Live match lab
             </Sticker>
             <Badge tone="paper">
               {REAL.length} official schemes · {SAMPLE.length} demo examples
             </Badge>
-          </div>
+          </motion.div>
           <h1
             id="hero"
             className="text-5xl font-extrabold leading-[1.03] sm:text-6xl"
           >
             <AnimatedHeadline text="See which scholarships you can actually win." />
           </h1>
-          <p className="mt-5 max-w-xl text-lg text-muted">
+          <motion.p
+            variants={heroBlock}
+            className="mt-5 max-w-xl text-lg text-muted"
+          >
             Tell us a little about you. Grantly checks stated criteria, flags missing information honestly, and organizes your deadlines, documents, and funding locally.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          </motion.p>
+          <motion.div variants={heroBlock} className="mt-8 flex flex-wrap gap-3">
             <ButtonLink to="/onboarding" variant="primary" className="shine">
               Build my profile
             </ButtonLink>
@@ -164,7 +182,7 @@ export default function Home() {
             </ButtonLink>
             <button
               type="button"
-              className="min-h-[44px] rounded-xl border-2 border-edge bg-paper px-4 text-sm font-bold text-fg shadow-hard-sm transition-transform active:translate-y-0.5 active:shadow-none"
+              className="min-h-[44px] rounded-xl border-2 border-edge bg-paper px-4 text-sm font-bold text-fg shadow-hard-sm transition-transform duration-150 can-hover:hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none"
               onClick={() => {
                 setProfile(DEMO_PROFILE)
                 navigate('/discover')
@@ -172,12 +190,15 @@ export default function Home() {
             >
               Try demo profile
             </button>
-          </div>
-          <p className="mt-4 flex items-center gap-2 text-xs text-muted">
+          </motion.div>
+          <motion.p
+            variants={heroBlock}
+            className="mt-4 flex items-center gap-2 text-xs text-muted"
+          >
             <IconShield size={16} />
             Local-first workspace: no account required, exportable anytime via JSON backup.
-          </p>
-        </div>
+          </motion.p>
+        </motion.div>
 
         <Card
           as="section"
@@ -299,19 +320,23 @@ export default function Home() {
                         </p>
                       </div>
                       {index === 0 && m.eligibility === 'eligible' && (
-                        <Sticker
-                          tone="accent"
-                          rotate={1}
+                        <motion.span
+                          variants={chipPop}
+                          initial={reduce ? false : 'hidden'}
+                          animate="show"
                           className="hidden sm:inline-block"
                         >
-                          Best match
-                        </Sticker>
+                          <Sticker tone="accent" rotate={1}>
+                            Best match
+                          </Sticker>
+                        </motion.span>
                       )}
                       {deltas[s.id] !== undefined && (
                         <motion.span
-                          initial={{ opacity: 0, y: 4 }}
-                          animate={{ opacity: 1, y: 0 }}
+                          initial={reduce ? false : { opacity: 0, y: 4, scale: 0.9 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0 }}
+                          transition={reduce ? { duration: 0 } : SPRING.snappy}
                           className="absolute right-3 top-1 text-sm font-extrabold text-accent-text"
                         >
                           {deltas[s.id] > 0 ? '+' : ''}
@@ -343,7 +368,7 @@ export default function Home() {
         </div>
         <div className="grid gap-5 md:grid-cols-2">
           {CAPABILITIES.map(({ icon: Icon, title, text }) => (
-            <Card key={title} className="flex items-start gap-4">
+            <Card key={title} className={cn('flex items-start gap-4', TACTILE_CARD_CLASS)}>
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-edge bg-accent text-on-accent shadow-hard-sm">
                 <Icon size={20} />
               </span>

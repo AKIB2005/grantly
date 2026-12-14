@@ -1,5 +1,5 @@
 import { memo, lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { LayoutGroup, motion } from 'framer-motion'
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import { Link, useSearchParams } from 'react-router-dom'
 import { DATA, type Sch } from '../data'
 import { daysLeft, money } from '../match'
@@ -28,7 +28,7 @@ import {
   isPreSubmitStatus,
   OUTCOME_STATUSES,
 } from '../lib/lifecycle'
-import { useMotion } from '../lib/motion'
+import { SPRING, tabContent, useMotion } from '../lib/motion'
 import { buildPlannerQueue } from '../lib/planner'
 import { useUI } from '../lib/ui-store'
 import { cn } from '../lib/utils'
@@ -79,7 +79,7 @@ const TrackerCard = memo(function TrackerCard({ item }: { item: Item }) {
     setAwardedAmount,
   } = useApp.getState()
   const { moveTo, removeWithUndo } = useActions()
-  const { tr } = useMotion()
+  const { reduce, tr } = useMotion()
 
   const docSummary = getAppDocSummary(a, s, docReadiness)
   const taskList = a.tasks ?? []
@@ -117,6 +117,17 @@ const TrackerCard = memo(function TrackerCard({ item }: { item: Item }) {
         <span className="shrink-0 rounded-md border-2 border-edge bg-paper px-1.5 py-0.5 text-xs font-extrabold">
           {progress.percent}%
         </span>
+      </div>
+      <div
+        aria-hidden="true"
+        className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full border border-edge bg-paper"
+      >
+        <motion.div
+          className="h-full origin-left bg-accent"
+          initial={false}
+          animate={{ scaleX: progress.percent / 100 }}
+          transition={reduce ? { duration: 0 } : SPRING.soft}
+        />
       </div>
       <p className="mt-0.5 text-xs text-muted">
         {s.isSample
@@ -312,6 +323,7 @@ export default function Tracker() {
   const annualExpense = useApp((s) => s.annualExpense)
   const remove = useApp((s) => s.remove)
   const toast = useUI((s) => s.toast)
+  const { reduce, tr } = useMotion()
 
   const [stageFilter, setStageFilter] = useState<'active' | 'outcomes' | 'all'>(
     'active',
@@ -491,54 +503,64 @@ export default function Tracker() {
         </Card>
       )}
 
-      <div
-        role="tablist"
-        aria-label="Tracker sections"
-        className="mt-6 flex flex-wrap gap-2"
-      >
-        {TABS.map(({ id, label, Icon }, idx) => {
-          const selected = activeTab === id
-          return (
-            <button
-              key={id}
-              id={`tab-${id}`}
-              role="tab"
-              type="button"
-              aria-selected={selected}
-              aria-controls={`panel-${id}`}
-              onClick={() => setTab(id)}
-              onKeyDown={(e) => {
-                if (e.key === 'ArrowRight') {
-                  e.preventDefault()
-                  setTab(TABS[(idx + 1) % TABS.length].id)
-                } else if (e.key === 'ArrowLeft') {
-                  e.preventDefault()
-                  setTab(TABS[(idx - 1 + TABS.length) % TABS.length].id)
-                }
-              }}
-              className={cn(
-                'inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-edge px-4 text-sm font-extrabold shadow-hard-sm transition-transform active:translate-y-0.5',
-                selected
-                  ? 'bg-accent text-on-accent'
-                  : 'bg-surface text-fg',
-              )}
-            >
-              <Icon size={16} />
-              {label}
-              {id === 'planner' && planner.tasks.filter((t) => !t.done).length > 0 && (
-                <Badge tone="plain">
-                  {planner.tasks.filter((t) => !t.done).length}
-                </Badge>
-              )}
-              {id === 'documents' && docCentre.missingAcrossApps.length > 0 && (
-                <Badge tone="plain">
-                  {docCentre.missingAcrossApps.length}
-                </Badge>
-              )}
-            </button>
-          )
-        })}
-      </div>
+      <LayoutGroup id="tracker-tabs">
+        <div
+          role="tablist"
+          aria-label="Tracker sections"
+          className="mt-6 flex flex-wrap gap-2"
+        >
+          {TABS.map(({ id, label, Icon }, idx) => {
+            const selected = activeTab === id
+            return (
+              <button
+                key={id}
+                id={`tab-${id}`}
+                role="tab"
+                type="button"
+                aria-selected={selected}
+                aria-controls={`panel-${id}`}
+                onClick={() => setTab(id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowRight') {
+                    e.preventDefault()
+                    setTab(TABS[(idx + 1) % TABS.length].id)
+                  } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault()
+                    setTab(TABS[(idx - 1 + TABS.length) % TABS.length].id)
+                  }
+                }}
+                className={cn(
+                  'relative inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-edge px-4 text-sm font-extrabold shadow-hard-sm transition-transform duration-150 active:translate-y-0.5',
+                  selected
+                    ? 'bg-accent text-on-accent'
+                    : 'bg-surface text-fg can-hover:hover:-translate-y-0.5',
+                )}
+              >
+                <Icon size={16} />
+                {label}
+                {id === 'planner' && planner.tasks.filter((t) => !t.done).length > 0 && (
+                  <Badge tone="plain">
+                    {planner.tasks.filter((t) => !t.done).length}
+                  </Badge>
+                )}
+                {id === 'documents' && docCentre.missingAcrossApps.length > 0 && (
+                  <Badge tone="plain">
+                    {docCentre.missingAcrossApps.length}
+                  </Badge>
+                )}
+                {selected && (
+                  <motion.span
+                    layoutId="tracker-tab-indicator"
+                    aria-hidden="true"
+                    transition={tr(SPRING.snappy)}
+                    className="pointer-events-none absolute -bottom-[6px] left-3 right-3 h-1 rounded-full bg-accent"
+                  />
+                )}
+              </button>
+            )
+          })}
+        </div>
+      </LayoutGroup>
 
       <section aria-label="Summary" className="my-6 grid gap-5 md:grid-cols-3">
         <Card>
@@ -604,13 +626,19 @@ export default function Tracker() {
         </Card>
       </section>
 
-      {activeTab === 'board' && (
-        <div
-          id="panel-board"
-          role="tabpanel"
-          aria-labelledby="tab-board"
-          className="space-y-6"
-        >
+      <AnimatePresence mode="wait" initial={false}>
+        {activeTab === 'board' && (
+          <motion.div
+            key="board"
+            id="panel-board"
+            role="tabpanel"
+            aria-labelledby="tab-board"
+            variants={tabContent}
+            initial={reduce ? false : 'hidden'}
+            animate="show"
+            exit={reduce ? undefined : 'exit'}
+            className="space-y-6"
+          >
           <div className="grid gap-5 lg:grid-cols-2">
             <Card as="section" aria-labelledby="docs">
               <div className="flex items-center justify-between gap-2">
@@ -741,60 +769,84 @@ export default function Tracker() {
               })}
             </div>
           </LayoutGroup>
-        </div>
-      )}
+          </motion.div>
+        )}
 
-      {activeTab === 'planner' && (
-        <div id="panel-planner" role="tabpanel" aria-labelledby="tab-planner">
-          <Suspense
-            fallback={
-              <Card>
-                <p role="status" className="font-bold">
-                  Loading planner...
-                </p>
-              </Card>
-            }
+        {activeTab === 'planner' && (
+          <motion.div
+            key="planner"
+            id="panel-planner"
+            role="tabpanel"
+            aria-labelledby="tab-planner"
+            variants={tabContent}
+            initial={reduce ? false : 'hidden'}
+            animate="show"
+            exit={reduce ? undefined : 'exit'}
           >
-            <PlannerPanel items={items} />
-          </Suspense>
-        </div>
-      )}
+            <Suspense
+              fallback={
+                <Card>
+                  <p role="status" className="font-bold">
+                    Loading planner...
+                  </p>
+                </Card>
+              }
+            >
+              <PlannerPanel items={items} />
+            </Suspense>
+          </motion.div>
+        )}
 
-      {activeTab === 'documents' && (
-        <div
-          id="panel-documents"
-          role="tabpanel"
-          aria-labelledby="tab-documents"
-        >
-          <Suspense
-            fallback={
-              <Card>
-                <p role="status" className="font-bold">
-                  Loading document readiness...
-                </p>
-              </Card>
-            }
+        {activeTab === 'documents' && (
+          <motion.div
+            key="documents"
+            id="panel-documents"
+            role="tabpanel"
+            aria-labelledby="tab-documents"
+            variants={tabContent}
+            initial={reduce ? false : 'hidden'}
+            animate="show"
+            exit={reduce ? undefined : 'exit'}
           >
-            <DocumentsPanel items={items} />
-          </Suspense>
-        </div>
-      )}
+            <Suspense
+              fallback={
+                <Card>
+                  <p role="status" className="font-bold">
+                    Loading document readiness...
+                  </p>
+                </Card>
+              }
+            >
+              <DocumentsPanel items={items} />
+            </Suspense>
+          </motion.div>
+        )}
 
-      {activeTab === 'funding' && (
-        <div id="panel-funding" role="tabpanel" aria-labelledby="tab-funding">
-          <Suspense
-            fallback={
-              <Card>
-                <p role="status" className="font-bold">
-                  Loading funding overview...
-                </p>
-              </Card>
-            }
+        {activeTab === 'funding' && (
+          <motion.div
+            key="funding"
+            id="panel-funding"
+            role="tabpanel"
+            aria-labelledby="tab-funding"
+            variants={tabContent}
+            initial={reduce ? false : 'hidden'}
+            animate="show"
+            exit={reduce ? undefined : 'exit'}
           >
-            <FundingPanel items={items} />
-          </Suspense>
-        </div>
-      )}
+            <Suspense
+              fallback={
+                <Card>
+                  <p role="status" className="font-bold">
+                    Loading funding overview...
+                  </p>
+                </Card>
+              }
+            >
+              <FundingPanel items={items} />
+            </Suspense>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   )
 }

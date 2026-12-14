@@ -78,8 +78,8 @@ export function QuickView({ s, onClose }: Props) {
           </p>
           <h3 className="mb-2 mt-4 text-lg font-extrabold">Eligibility</h3>
           <ul className="space-y-2">
-            {m.checks.map((c) => (
-              <CheckRow key={c.label} check={c} compact />
+            {m.checks.map((c, index) => (
+              <CheckRow key={c.label} check={c} compact punch index={index} />
             ))}
           </ul>
           <h3 className="mb-2 mt-5 text-lg font-extrabold">

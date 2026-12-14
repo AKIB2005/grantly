@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import type { Sch } from '../data'
 import { useApp, type App as TrackedApp } from '../store'
@@ -6,6 +7,7 @@ import { buildPlannerQueue, type PlannerPriority } from '../lib/planner'
 import { formatShortDate } from '../lib/dates'
 import { downloadCalendarIcs } from '../lib/ics'
 import { isPreSubmitStatus, STATUS_LABEL } from '../lib/lifecycle'
+import { listRow, SPRING, useMotion } from '../lib/motion'
 import { useUI } from '../lib/ui-store'
 import { cn } from '../lib/utils'
 import { Button } from './ui/Button'
@@ -33,8 +35,9 @@ export function PlannerPanel({
 }) {
   const apps = useApp((st) => st.apps)
   const docReadiness = useApp((st) => st.docReadiness)
-  const { setPersonalDeadline, addTask, toggleTask, removeTask } = useApp()
+  const { setPersonalDeadline, addTask, toggleTask, removeTask } = useApp.getState()
   const toast = useUI((st) => st.toast)
+  const { reduce, tr } = useMotion()
 
   const [selectedAppId, setSelectedAppId] = useState(
     () => items.find((i) => isPreSubmitStatus(i.a.status))?.s.id ?? items[0]?.s.id ?? '',
@@ -173,14 +176,21 @@ export function PlannerPanel({
           </h3>
           {visibleTasks.length ? (
             <ol className="mt-4 space-y-3">
-              {visibleTasks.map((task) => (
-                <li
-                  key={task.id}
-                  className={cn(
-                    'flex flex-wrap items-start justify-between gap-3 rounded-xl border-2 border-edge bg-surface p-3',
-                    task.done && 'opacity-65',
-                  )}
-                >
+              <AnimatePresence initial={false}>
+                {visibleTasks.map((task) => (
+                  <motion.li
+                    key={task.id}
+                    layout
+                    variants={listRow}
+                    initial={reduce ? false : 'hidden'}
+                    animate="show"
+                    exit={reduce ? undefined : 'exit'}
+                    transition={tr(SPRING.snappy)}
+                    className={cn(
+                      'flex flex-wrap items-start justify-between gap-3 rounded-xl border-2 border-edge bg-surface p-3',
+                      task.done && 'opacity-65',
+                    )}
+                  >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
@@ -250,8 +260,9 @@ export function PlannerPanel({
                       </Link>
                     )}
                   </div>
-                </li>
-              ))}
+                  </motion.li>
+                ))}
+              </AnimatePresence>
             </ol>
           ) : (
             <p className="mt-3 text-sm text-muted">
