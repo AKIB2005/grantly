@@ -516,18 +516,18 @@ export default function Tracker() {
                 key={id}
                 id={`tab-${id}`}
                 role="tab"
+                tabIndex={selected ? 0 : -1}
                 type="button"
                 aria-selected={selected}
                 aria-controls={`panel-${id}`}
                 onClick={() => setTab(id)}
                 onKeyDown={(e) => {
-                  if (e.key === 'ArrowRight') {
-                    e.preventDefault()
-                    setTab(TABS[(idx + 1) % TABS.length].id)
-                  } else if (e.key === 'ArrowLeft') {
-                    e.preventDefault()
-                    setTab(TABS[(idx - 1 + TABS.length) % TABS.length].id)
-                  }
+                  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+                  e.preventDefault()
+                  const step = e.key === 'ArrowRight' ? 1 : -1
+                  const next = TABS[(idx + step + TABS.length) % TABS.length].id
+                  setTab(next)
+                  document.getElementById(`tab-${next}`)?.focus()
                 }}
                 className={cn(
                   'relative inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-edge px-4 text-sm font-extrabold shadow-hard-sm transition-transform duration-150 active:translate-y-0.5',

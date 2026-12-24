@@ -1,5 +1,5 @@
 import { DATA } from '../data'
-import { match, money } from '../match'
+import { money } from '../match'
 import { useApp } from '../store'
 import { useUI } from '../lib/ui-store'
 import { CheckRow } from '../components/CheckRow'
@@ -18,7 +18,7 @@ export default function Compare() {
   const cols = compare
     .map((id) => DATA.find((s) => s.id === id))
     .filter((s): s is NonNullable<typeof s> => !!s)
-    .map((s) => ({ s, m: match(s, profile) }))
+    .map((s) => ({ s, m: analyse(s, profile) }))
 
   if (cols.length < 2)
     return (
@@ -75,12 +75,20 @@ export default function Compare() {
                 </h2>
                 <p className="text-sm text-muted">{s.provider}</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-                  <Sticker tone={s.isSample ? 'plain' : 'accent'} rotate={-1} className="py-0.5 text-xs">
+                  <Sticker
+                    tone={s.isSample ? 'plain' : 'accent'}
+                    rotate={-1}
+                    className="py-0.5 text-xs"
+                  >
                     {s.isSample ? 'Sample' : 'Real'}
                   </Sticker>
-                  <Badge tone="paper">Availability: {applicationStatus(s)}</Badge>
+                  <Badge tone="paper">
+                    Availability: {applicationStatus(s)}
+                  </Badge>
                   <span className="text-muted">
-                    {s.isSample ? 'Demo' : `Checked ${s.lastVerified ?? 'date unknown'}`}
+                    {s.isSample
+                      ? 'Demo'
+                      : `Checked ${s.lastVerified ?? 'date unknown'}`}
                   </span>
                 </div>
               </div>
@@ -114,12 +122,16 @@ export default function Compare() {
                   <dt className="mb-1 text-sm text-muted">Your match</dt>
                   <dd className="flex flex-wrap items-center gap-3">
                     <RatchetRing value={m.score} size={72} />
-                    <span className="text-sm font-bold">{statusText(analyse(s, profile).status)}</span>
-                    {m.eligibility === 'eligible' && m.score === bestScore && m.score > 0 && (
-                      <Sticker tone="accent" rotate={1}>
-                        Best match
-                      </Sticker>
-                    )}
+                    <span className="text-sm font-bold">
+                      {statusText(m.status)}
+                    </span>
+                    {m.eligibility === 'eligible' &&
+                      m.score === bestScore &&
+                      m.score > 0 && (
+                        <Sticker tone="accent" rotate={1}>
+                          Best match
+                        </Sticker>
+                      )}
                   </dd>
                 </div>
               </dl>
@@ -134,7 +146,9 @@ export default function Compare() {
               <section aria-label={`Documents for ${s.name}`}>
                 <h3 className="mb-2 font-extrabold">Documents</h3>
                 <ul className="list-disc space-y-1 pl-5">
-                  {!s.isSample && !s.documentsKnown && <li>Document requirements not verified.</li>}
+                  {!s.isSample && !s.documentsKnown && (
+                    <li>Document requirements not verified.</li>
+                  )}
                   {s.docs.map((d) => (
                     <li key={d}>{d}</li>
                   ))}

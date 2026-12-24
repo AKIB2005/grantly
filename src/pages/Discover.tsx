@@ -9,7 +9,6 @@ import {
 import { AnimatePresence, motion } from 'framer-motion'
 import { scholarshipCatalog, type Sch } from '../data'
 import { daysLeft } from '../match'
-import { applicationStatus } from '../lib/dates'
 import { useApp } from '../store'
 import { CT, FD, LV } from '../lib/options'
 import { CompareBar } from '../components/CompareBar'
@@ -25,7 +24,6 @@ import { Sticker } from '../components/ui/Sticker'
 import { AnimatedHeadline } from '../components/AnimatedHeadline'
 import { useCountUp } from '../lib/hooks'
 import { panelReveal, useMotion } from '../lib/motion'
-import { useMatches } from '../lib/matches'
 import { rankOpportunities } from '../lib/intelligence'
 import { cn } from '../lib/utils'
 
@@ -61,7 +59,6 @@ function Pick({
 
 export default function Discover() {
   const profile = useApp((s) => s.profile)
-  const matches = useMatches()
   const [q, setQ] = useState('')
   const [lvl, setLvl] = useState('')
   const [fld, setFld] = useState('')
@@ -105,9 +102,8 @@ export default function Discover() {
     const w = Number(win)
     const queryLower = deferredQuery.toLowerCase()
     const base = rankedByOrigin
-      .map(({ s, analysis }) => ({ s, m: matches.get(s.id)!, analysis }))
       .filter(
-        ({ s, m, analysis }) =>
+        ({ s, analysis, availability }) =>
           (!deferredQuery ||
             (s.name + s.provider + (s.tags ?? []).join(' '))
               .toLowerCase()
@@ -124,12 +120,13 @@ export default function Discover() {
                 analysis.status === 'incomplete-rules'
               : analysis.status === eligibilityFilter)) &&
           (!availabilityFilter ||
-            (applicationStatus(s) === availabilityFilter &&
+            (availability === availabilityFilter &&
               (availabilityFilter !== 'open' || !s.isSample))) &&
           (!relevanceFilter ||
-            (analysis.known > 0 && analysis.score >= Number(relevanceFilter))) &&
+            (analysis.known > 0 &&
+              analysis.score >= Number(relevanceFilter))) &&
           (!w || (daysLeft(s.deadline) <= w && daysLeft(s.deadline) >= 0)) &&
-          (!only || (m.eligibility === 'eligible' && m.score >= 70)),
+          (!only || (analysis.eligibility === 'eligible' && analysis.score >= 70)),
       )
       .sort((a, b) =>
         sort === 'match'
@@ -144,12 +141,11 @@ export default function Discover() {
       )
 
     return {
-      rows: base.filter(({ s }) => applicationStatus(s) !== 'closed'),
-      closedRows: base.filter(({ s }) => applicationStatus(s) === 'closed'),
+      rows: base.filter(({ availability }) => availability !== 'closed'),
+      closedRows: base.filter(({ availability }) => availability === 'closed'),
     }
   }, [
     rankedByOrigin,
-    matches,
     deferredQuery,
     lvl,
     fld,
@@ -185,24 +181,23 @@ export default function Discover() {
     origin !== 'real' ? origin : '',
   ].filter(Boolean).length
   const strongCount = rows.filter(
-    ({ m }) => m.eligibility === 'eligible' && m.score >= 70,
+    ({ analysis }) => analysis.eligibility === 'eligible' && analysis.score >= 70,
   ).length
 
   const open = useMemo(
-    () => catalogByOrigin.filter((s) => applicationStatus(s) === 'open'),
-    [catalogByOrigin],
+    () => rankedByOrigin.filter(({ availability }) => availability === 'open'),
+    [rankedByOrigin],
   )
   const openStrong = useMemo(
     () =>
       open.filter(
-        (s) =>
-          matches.get(s.id)?.eligibility === 'eligible' &&
-          (matches.get(s.id)?.score ?? 0) >= 70,
+        ({ analysis }) =>
+          analysis.eligibility === 'eligible' && analysis.score >= 70,
       ),
-    [open, matches],
+    [open],
   )
   const closing = useMemo(
-    () => open.filter((s) => daysLeft(s.deadline) <= 14),
+    () => open.filter(({ s }) => daysLeft(s.deadline) <= 14),
     [open],
   )
   const nOpen = useCountUp(open.length, 700)
@@ -234,7 +229,8 @@ export default function Discover() {
           <AnimatedHeadline text="Scholarships for you" />
         </h1>
         <p className="mt-3 max-w-2xl text-lg font-medium">
-          Sorted by eligibility clarity and fit. Unknown application windows are never marked open.
+          Sorted by eligibility clarity and fit. Unknown application windows are
+          never marked open.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-4 text-fg">
           <div className="w-full max-w-xs">
@@ -500,12 +496,12 @@ export default function Discover() {
         </h2>
         {rows.length ? (
           <ul className="grid gap-5 md:grid-cols-2">
-            {rows.map(({ s, m, analysis }) => (
+            {rows.map(({ s, analysis }) => (
               <li key={s.id}>
                 <ScholarshipCard
                   s={s}
-                  score={m.score}
-                  checks={m.checks}
+                  score={analysis.score}
+                  checks={analysis.checks}
                   analysis={analysis}
                   onQuickView={(sch, el) => {
                     trigger.current = el
@@ -540,12 +536,12 @@ export default function Discover() {
               Closed ({closedRows.length})
             </summary>
             <ul className="mt-4 grid gap-5 md:grid-cols-2">
-              {closedRows.map(({ s, m, analysis }) => (
+              {closedRows.map(({ s, analysis }) => (
                 <li key={s.id} className="opacity-75">
                   <ScholarshipCard
                     s={s}
-                    score={m.score}
-                    checks={m.checks}
+                    score={analysis.score}
+                    checks={analysis.checks}
                     analysis={analysis}
                     onQuickView={(sch, el) => {
                       trigger.current = el

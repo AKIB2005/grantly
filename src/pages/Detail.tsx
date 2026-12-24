@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { scholarshipCatalog } from '../data'
-import { match, money } from '../match'
+import { money } from '../match'
 import { useApp } from '../store'
 import { useActions } from '../lib/actions'
 import { CheckRow } from '../components/CheckRow'
@@ -27,7 +27,9 @@ export default function Detail() {
   const { id } = useParams()
   const s = id ? scholarshipCatalog.get(id) : undefined
   const profile = useApp((st) => st.profile)
-  const tracked = useApp((st) => (id ? st.apps.find((a) => a.id === id) : undefined))
+  const tracked = useApp((st) =>
+    id ? st.apps.find((a) => a.id === id) : undefined,
+  )
   const { save } = useActions()
   const [what, setWhat] = useState<{
     income: number | null
@@ -35,10 +37,9 @@ export default function Detail() {
     level: string
   }>({ income: profile.income, pct: profile.pct, level: profile.level })
 
-  const m = useMemo(() => (s ? match(s, profile) : null), [s, profile])
   const analysis = useMemo(() => (s ? analyse(s, profile) : null), [s, profile])
 
-  if (!s || !m || !analysis)
+  if (!s || !analysis)
     return (
       <Card>
         <h1 className="text-2xl font-extrabold">Scholarship not found</h1>
@@ -48,6 +49,7 @@ export default function Detail() {
       </Card>
     )
 
+  const m = analysis
   const availability = applicationStatus(s)
   const simulation = simulate(s, profile, what)
   const scenario = simulation.hypothetical
@@ -122,7 +124,8 @@ export default function Detail() {
 
         <div className="mt-4 rounded-xl border-2 border-edge bg-paper p-3 text-sm">
           <p className="font-bold">
-            Deadlines and rules change often. Confirm on the official site before applying.
+            Deadlines and rules change often. Confirm on the official site
+            before applying.
           </p>
           {!s.isSample && (
             <p className="mt-1 text-muted">
@@ -134,7 +137,9 @@ export default function Detail() {
 
         {s.requirements?.length ? (
           <div className="mt-4">
-            <p className="text-sm font-extrabold">Provider conditions to review</p>
+            <p className="text-sm font-extrabold">
+              Provider conditions to review
+            </p>
             <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm">
               {s.requirements.map((r) => (
                 <li key={r.description}>
@@ -180,7 +185,9 @@ export default function Detail() {
               <IconExternal size={15} />
             </a>
           ) : (
-            <span className="text-sm text-muted">No official source recorded.</span>
+            <span className="text-sm text-muted">
+              No official source recorded.
+            </span>
           )}
           {s.applicationUrl && (
             <a
@@ -253,7 +260,10 @@ export default function Detail() {
             </h2>
             <ul className="mt-3 space-y-2 text-sm">
               {analysis.gaps.map((g) => (
-                <li key={g.label} className="rounded-xl border-2 border-edge bg-paper p-3">
+                <li
+                  key={g.label}
+                  className="rounded-xl border-2 border-edge bg-paper p-3"
+                >
                   <strong>
                     {g.kind === 'missing'
                       ? 'Missing information'
@@ -297,7 +307,12 @@ export default function Detail() {
             </ul>
           )}
           {coach.missing.length > 0 && (
-            <ButtonLink to="/profile" variant="ghost" size="sm" className="mt-4">
+            <ButtonLink
+              to="/profile"
+              variant="ghost"
+              size="sm"
+              className="mt-4"
+            >
               Update my profile
             </ButtonLink>
           )}
@@ -312,7 +327,8 @@ export default function Detail() {
           What would change my score?
         </h2>
         <p className="mb-4 mt-1 text-muted">
-          Hypothetical scenarios only. Your saved profile stays unchanged; never submit inaccurate information.
+          Hypothetical scenarios only. Your saved profile stays unchanged; never
+          submit inaccurate information.
         </p>
         <div className="mb-4 max-w-sm">
           <label htmlFor="sim-level" className="mb-1 block text-sm font-bold">
@@ -359,7 +375,8 @@ export default function Detail() {
           </div>
         ) : (
           <p className="text-sm text-muted">
-            No income or marks rule can be simulated from the information recorded for this scholarship.
+            No income or marks rule can be simulated from the information
+            recorded for this scholarship.
           </p>
         )}
         <div
@@ -455,7 +472,8 @@ export default function Detail() {
           </h2>
           {!s.steps.length && (
             <p className="mt-3 text-muted">
-              Application steps and current availability are not verified. Check the official source.
+              Application steps and current availability are not verified. Check
+              the official source.
             </p>
           )}
           <ol className="relative ml-4 mt-3 space-y-4 border-l-2 border-edge pl-8">

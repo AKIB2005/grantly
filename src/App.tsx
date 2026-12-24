@@ -69,11 +69,13 @@ export default function App() {
       <AppErrorBoundary>
         <Suspense
           fallback={
-            <Card className="mx-auto max-w-xl">
-              <p role="status" className="font-bold">
-                Loading Grantly...
-              </p>
-            </Card>
+            <div className="min-h-screen">
+              <Card className="mx-auto max-w-xl">
+                <p role="status" className="font-bold">
+                  Loading Grantly...
+                </p>
+              </Card>
+            </div>
           }
         >
           <Routes>

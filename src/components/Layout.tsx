@@ -40,12 +40,12 @@ function useShortcuts() {
         t.closest('input,textarea,select,[contenteditable="true"]')
       )
         return
+      if (document.querySelector('[role="dialog"]')) return
       if (e.key === '?') {
         e.preventDefault()
         setHelp(true)
         return
       }
-      if (document.querySelector('[role="dialog"]')) return
       if (e.key === '/') {
         e.preventDefault()
         const el = document.getElementById('search')
