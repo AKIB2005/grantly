@@ -1,4 +1,4 @@
-import type { Sch } from '../data'
+import { isFreshOpportunity, type Sch } from '../data'
 import { match, type Check, type Profile } from '../match'
 import { applicationStatus, daysUntil } from './dates'
 
@@ -35,7 +35,7 @@ export const statusText = (status: ReturnType<typeof analyse>['status']) => ({el
 export function rankOpportunities(records: readonly Sch[], profile: Profile, now = new Date(), preferences: { field?: string; level?: string } = {}) {
   const eligibilityOrder = { eligible: 0, 'missing-profile': 1, 'incomplete-rules': 2, 'not-eligible': 3 } as const
   const availabilityOrder = { open: 0, upcoming: 1, unknown: 2, closed: 3 } as const
-  return records.map(s => {
+  return records.filter(isFreshOpportunity).map(s => {
     const analysis = analyse(s, profile)
     const availability = applicationStatus(s, now)
     const preference = Number(!!preferences.field && (s.fields.includes(preferences.field) || s.fields.includes('Any'))) + Number(!!preferences.level && s.levels.includes(preferences.level))
@@ -52,7 +52,7 @@ export function simulate(s: Sch, profile: Profile, changes: Partial<Profile>) {
 }
 
 export function relevantCompleteness(records: readonly Sch[], profile: Profile) {
-  const checks = records.flatMap(s => analyse(s, profile).checks).filter(c => fieldForCheck(c.label))
+  const checks = records.filter(isFreshOpportunity).flatMap(s => analyse(s, profile).checks).filter(c => fieldForCheck(c.label))
   const fields = [...new Set(checks.map(c => fieldForCheck(c.label)!))]
   const missing = fields.filter(field => checks.some(c => fieldForCheck(c.label) === field && c.status === 'unknown'))
   return { filled: fields.length - missing.length, total: fields.length, missing }

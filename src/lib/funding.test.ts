@@ -8,13 +8,13 @@ describe('funding overview calculations', () => {
     const apps: App[] = [
       { id: SAMPLE[0].id, status: 'awarded', notes: '', docs: [], awardedAmount: 45000 },
       { id: SAMPLE[1].id, status: 'preparing', notes: '', docs: [] }, // UG/PG Engineering 75000 (overlaps UG with SAMPLE[0] only on levels; awarded blocks conflict? Same provider? No, different providers, both UG!)
-      { id: REAL[0].id, status: 'saved', notes: '', docs: [] }, // unknown amount
+      { id: REAL[3].id, status: 'saved', notes: '', docs: [] }, // unknown amount
       { id: SAMPLE[2].id, status: 'withdrawn', notes: '', docs: [] }, // withdrawn excluded
     ]
 
     const overview = calculateFundingOverview(apps, [...REAL, ...SAMPLE], 150000)
     expect(overview.confirmedTotal).toBe(45000)
-    expect(overview.potentialUnknownItems.map((i) => i.id)).toContain(REAL[0].id)
+    expect(overview.potentialUnknownItems.map((i) => i.id)).toContain(REAL[3].id)
     expect(overview.confirmedGap).toBe(105000)
   })
 
@@ -36,4 +36,17 @@ describe('funding overview calculations', () => {
     expect(overview.conflicts.length).toBeGreaterThan(0)
     expect(overview.projectedGap).toBe(20000)
   })
+  it('excludes merged records from potential but preserves historical awards', () => {
+    const legacy = { ...REAL.find(s => s.lifecycle === 'merged')!, amount: 1000 }
+    const overview = calculateFundingOverview([
+      { id: legacy.id, status: 'saved', notes: '', docs: [] },
+    ], [legacy])
+    expect(overview.potentialRawTotal).toBe(0)
+    expect(overview.potentialUnknownItems).toEqual([])
+    const historical = calculateFundingOverview([
+      { id: legacy.id, status: 'awarded', notes: '', docs: [], awardedAmount: 500 },
+    ], [legacy])
+    expect(historical.confirmedTotal).toBe(500)
+  })
+
 })

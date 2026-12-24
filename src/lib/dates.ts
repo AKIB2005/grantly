@@ -1,8 +1,8 @@
 const DAY = 86_400_000
 import type { Sch } from '../data'
 
-function localMidnight(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+function indiaDay(date: Date) {
+  return Math.floor((date.getTime() + 330 * 60_000) / DAY)
 }
 
 export function isValidIsoDate(value: string): boolean {
@@ -15,8 +15,7 @@ export function isValidIsoDate(value: string): boolean {
 export function daysUntil(deadline: string | null, now = new Date()): number {
   if (!deadline || !isValidIsoDate(deadline)) return Number.POSITIVE_INFINITY
   const [year, month, day] = deadline.split('-').map(Number)
-  const target = new Date(year, month - 1, day)
-  return Math.round((localMidnight(target) - localMidnight(now)) / DAY)
+  return Math.floor(Date.UTC(year, month - 1, day) / DAY) - indiaDay(now)
 }
 
 export function isClosed(deadline: string | null, now = new Date()): boolean {
@@ -33,9 +32,17 @@ export function formatShortDate(date: string): string {
   })
 }
 
+/** True when the documented window has elapsed, without asserting the next cycle. */
+export function verifiedWindowExpired(s: Sch, now = new Date()): boolean {
+  return !!s.deadline && isClosed(s.deadline, now)
+}
+
 export function applicationStatus(s: Sch, now = new Date()): 'open' | 'closed' | 'upcoming' | 'unknown' {
-  if (s.deadline && isClosed(s.deadline, now)) return 'closed'
+  if (s.isSample) return s.deadline ? (verifiedWindowExpired(s, now) ? 'closed' : 'open') : 'unknown'
+  if (s.applicationStatus === 'closed') return 'closed'
+  if (s.applicationStatus === 'unknown' || !s.applicationStatus) return 'unknown'
   if (s.opensOn && daysUntil(s.opensOn, now) > 0) return 'upcoming'
-  if (s.isSample) return s.deadline ? 'open' : 'unknown'
-  return s.applicationStatus ?? 'unknown'
+  if (verifiedWindowExpired(s, now)) return 'unknown'
+  if (s.applicationStatus === 'upcoming') return 'unknown'
+  return s.applicationStatus
 }

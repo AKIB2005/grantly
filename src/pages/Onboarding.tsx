@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { REAL } from '../data'
+import { scholarshipCatalog } from '../data'
 import { match } from '../match'
 import { useApp } from '../store'
 import type { FieldKey } from '../lib/hints'
@@ -87,7 +87,7 @@ export default function Onboarding() {
 
   const matches = useMemo(
     () =>
-      REAL.filter((s) => {
+      scholarshipCatalog.discover('real').filter((s) => {
         const m = match(s, profile)
         return m.eligibility === 'eligible' && m.score >= 70
       }).length,

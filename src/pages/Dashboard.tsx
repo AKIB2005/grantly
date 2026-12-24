@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { DATA, REAL } from '../data'
+import { DATA, REAL, isFreshOpportunity } from '../data'
 import { daysLeft, money } from '../match'
 import { useApp } from '../store'
 import { applicationStatus } from '../lib/dates'
@@ -51,7 +51,9 @@ export default function Dashboard() {
     () =>
       DATA.filter(
         (s) =>
+          isFreshOpportunity(s) &&
           tracked.has(s.id) &&
+          applicationStatus(s) === 'open' &&
           !!s.deadline &&
           daysLeft(s.deadline) >= 0 &&
           daysLeft(s.deadline) < 30,
