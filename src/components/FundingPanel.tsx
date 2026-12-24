@@ -16,12 +16,13 @@ export function FundingPanel({
   items: { a: TrackedApp; s: Sch }[]
 }) {
   const apps = useApp((st) => st.apps)
+  const profile = useApp((s) => s.profile)
   const annualExpense = useApp((st) => st.annualExpense)
   const { setAnnualExpense, setAwardedAmount, setExclusiveGroup } = useApp.getState()
 
   const overview = useMemo(
-    () => calculateFundingOverview(apps, DATA, annualExpense),
-    [apps, annualExpense],
+    () => calculateFundingOverview(apps, DATA, annualExpense, profile),
+    [apps, annualExpense, profile],
   )
   const shownConfirmed = useCountUp(overview.confirmedTotal)
   const shownPotential = useCountUp(overview.potentialCombinableTotal)
