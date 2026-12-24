@@ -146,7 +146,13 @@ export function recoverState(value: unknown): WorkspaceSnapshot {
   for (const key of ['name', 'level', 'field', 'cat', 'state'] as const)
     if (typeof raw[key] === 'string') profile[key] = raw[key]
   for (const key of ['minority', 'disability', 'ews'] as const)
-    if (typeof raw[key] === 'boolean') profile[key] = raw[key]
+    if (typeof raw[key] === 'boolean' || raw[key] === null) profile[key] = raw[key]
+  // Older profiles stored these independent attributes in the category field.
+  if (profile.cat === 'EWS' || profile.cat === 'Minority') {
+    const key = profile.cat === 'EWS' ? 'ews' : 'minority'
+    if (raw[key] === undefined) profile[key] = true
+    profile.cat = ''
+  }
   if (raw.gender === 'f' || raw.gender === 'm') profile.gender = raw.gender
   if (typeof raw.income === 'number' && Number.isFinite(raw.income) && raw.income >= 0)
     profile.income = raw.income

@@ -13,7 +13,7 @@ export function match(s:Sch,p:Profile){
   if(!s.fields.includes('Any'))add(`Field: ${s.fields.join(' or ')}`,p.field?s.fields.includes(p.field):null)
   const category = categoryEligibility(s,p)
   if (category !== true || s.cats.length) add('Category eligibility', category)
-  if (s.minorityRequired || s.cats.includes('Minority')) add('Minority eligibility', p.minority ?? (p.cat === 'Minority' ? true : null))
+  if (s.minorityRequired || s.cats.includes('Minority')) add('Minority eligibility', p.minority === undefined ? (p.cat === 'Minority' ? true : null) : p.minority)
   if (s.disabilityRequired) add('Disability eligibility', p.disability ?? null)
   if(s.female)add('Open to women applicants',p.gender?p.gender==='f':null)
   if(s.maxIncome!==undefined)add(`Family income up to ${inr(s.maxIncome)}`,p.income===null||!Number.isFinite(p.income)||p.income<0?null:p.income<=s.maxIncome)

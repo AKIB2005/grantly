@@ -10,7 +10,7 @@ export function categoryEligibility(s: Sch, p: Profile): boolean | null {
   if (!rules.length) return s.categoryScope === 'all' || s.isSample || s.cats.includes('Minority') ? true : null
   const selected = normalizeCategory(p.cat)
   const checks = rules.map(rule => {
-    if (rule === 'EWS') return p.ews ?? (p.cat === 'EWS' ? true : null)
+    if (rule === 'EWS') return p.ews === undefined ? (p.cat === 'EWS' ? true : null) : p.ews
     const required = normalizeCategory(rule)
     if (!selected || !required) return null
     if (required === selected) return true
