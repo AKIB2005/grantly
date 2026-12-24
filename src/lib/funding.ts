@@ -1,4 +1,4 @@
-import type { Sch } from '../data'
+import { isFreshOpportunity, type Sch } from '../data'
 import type { App } from '../store'
 import { isActiveStatus } from './lifecycle'
 
@@ -175,7 +175,7 @@ export function calculateFundingOverview(
       continue
     }
 
-    if (!isActiveStatus(app.status)) continue
+    if (!isActiveStatus(app.status) || !isFreshOpportunity(s)) continue
 
     if (s.amount !== null && Number.isFinite(s.amount)) {
       potentialNodes.push({ app, s, amount: s.amount })

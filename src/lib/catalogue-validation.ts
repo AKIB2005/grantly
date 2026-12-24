@@ -3,7 +3,7 @@ import { ALLOWED_CATEGORIES, ALLOWED_FIELDS, ALLOWED_LEVELS, ALLOWED_STATES, typ
 const dateValid = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value
 const urlValid = (value: string) => { try { const u = new URL(value); return u.protocol === 'https:' && !!u.hostname } catch { return false } }
 
-export function validateCatalogue(records: readonly Sch[], today = new Date()): string[] {
+export function validateCatalogue(records: readonly Sch[], _today = new Date()): string[] {
   const errors: string[] = []
   const ids = new Set<string>()
   for (const s of records) {
@@ -18,15 +18,18 @@ export function validateCatalogue(records: readonly Sch[], today = new Date()): 
     for (const d of [s.deadline, s.opensOn, s.lastVerified]) if (d && !dateValid(d)) error('invalid date')
     if (s.opensOn && s.deadline && s.opensOn > s.deadline) error('opening date after closing date')
     for (const u of [s.sourceUrl, s.applicationUrl, ...(s.requirements ?? []).map(r => r.sourceUrl)]) if (u && !urlValid(u)) error('invalid URL')
+    if (s.lifecycle && !['active', 'merged', 'discontinued', 'legacy'].includes(s.lifecycle)) error('invalid lifecycle')
+    if (s.lifecycle === 'merged' && (!s.successorId || s.successorId === s.id)) error('missing or invalid successor')
     if (!s.isSample) {
       if (!s.sourceUrl || !urlValid(s.sourceUrl)) error('missing official source')
       if (s.verificationStatus !== 'verified' || !s.lastVerified || !dateValid(s.lastVerified)) error('missing verification information')
       if (s.requirements?.some(r => !r.supported) && s.eligibilityComplete) error('unsupported requirements cannot be fully evaluated')
-      const date = today.toISOString().slice(0, 10)
-      if (s.applicationStatus === 'open' && (!s.opensOn || !s.deadline || s.opensOn > date || s.deadline < date)) error('inconsistent open status')
-      if (s.applicationStatus === 'upcoming' && (!s.opensOn || s.opensOn <= date)) error('inconsistent upcoming status')
-      if (s.applicationStatus === 'closed' && (!s.deadline || s.deadline >= date)) error('inconsistent closed status')
+      const date = s.lastVerified ?? ''
+      if (s.applicationStatus === 'open' && (!s.opensOn || !s.deadline || !date || s.opensOn > date || s.deadline < date)) error('inconsistent open status')
+      if (s.applicationStatus === 'upcoming' && (!s.opensOn || !date || s.opensOn <= date)) error('inconsistent upcoming status')
+      if (s.applicationStatus === 'closed' && (!s.deadline || !date || s.deadline >= date)) error('inconsistent closed status')
     }
   }
+  for (const s of records) if (s.successorId && !ids.has(s.successorId)) errors.push(`${s.id}: unknown successor`)
   return errors
 }

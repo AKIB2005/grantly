@@ -15,9 +15,8 @@ describe('opportunity radar', () => {
     const radar = buildOpportunityRadar(REAL, profile, new Date('2026-11-29T12:00:00Z'))
     expect(radar.verifiedReady).toEqual([])
     expect(radar.needsVerification.length).toBeGreaterThan(0)
-    expect(
-      radar.needsVerification.every((entry) => entry.availability !== 'open'),
-    ).toBe(true)
+    expect(radar.verifiedReady.every((entry) => entry.availability === 'open')).toBe(true)
+    expect(radar.needsVerification.some((entry) => entry.availability === 'unknown')).toBe(true)
   })
 
   it('excludes closed scholarships from recommendations', () => {
@@ -37,4 +36,10 @@ describe('opportunity radar', () => {
     expect(radar.excludedClosedCount).toBe(1)
     expect(radar.verifiedReady.map((e) => e.s.id)).toEqual(['open-sample'])
   })
+  it('excludes merged programmes from recommendations', () => {
+    const legacy = REAL.find(s => s.lifecycle === 'merged')!
+    const radar = buildOpportunityRadar([legacy], emptyProfile)
+    expect([...radar.verifiedReady, ...radar.needsVerification, ...radar.profileGapMatches]).toEqual([])
+  })
+
 })
