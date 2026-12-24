@@ -42,8 +42,8 @@ export default function Dashboard() {
     [apps, docReadiness],
   )
   const funding = useMemo(
-    () => calculateFundingOverview(apps, DATA, annualExpense),
-    [apps, annualExpense],
+    () => calculateFundingOverview(apps, DATA, annualExpense, profile),
+    [apps, annualExpense, profile],
   )
 
   const tracked = useMemo(() => new Set(apps.map((a) => a.id)), [apps])

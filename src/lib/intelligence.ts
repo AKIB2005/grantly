@@ -1,5 +1,6 @@
 import { isFreshOpportunity, type Sch } from '../data'
 import { match, type Check, type Profile } from '../match'
+import { categoryEligibility } from './category'
 import { applicationStatus, daysUntil } from './dates'
 
 export type Gap = { kind: 'missing' | 'academic' | 'restriction' | 'provider'; label: string; action: string; field?: keyof Profile; sourceUrl?: string }
@@ -32,10 +33,10 @@ export function analyse(s: Sch, p: Profile) {
 }
 export const statusText = (status: ReturnType<typeof analyse>['status']) => ({eligible:'Meets all verified mandatory requirements', 'not-eligible':'A mandatory requirement is not met', 'missing-profile':'Student information needed', 'incomplete-rules':'Scholarship requirements need verification'})[status]
 
-export function rankOpportunities(records: readonly Sch[], profile: Profile, now = new Date(), preferences: { field?: string; level?: string } = {}) {
+export function rankOpportunities(records: readonly Sch[], profile: Profile, now = new Date(), preferences: { field?: string; level?: string; browseAll?: boolean; category?: string } = {}) {
   const eligibilityOrder = { eligible: 0, 'missing-profile': 1, 'incomplete-rules': 2, 'not-eligible': 3 } as const
   const availabilityOrder = { open: 0, upcoming: 1, unknown: 2, closed: 3 } as const
-  return records.filter(isFreshOpportunity).map(s => {
+  return records.filter(isFreshOpportunity).filter(s => preferences.browseAll || categoryEligibility(s, preferences.category ? { ...profile, cat: preferences.category } : profile) !== false).map(s => {
     const analysis = analyse(s, profile)
     const availability = applicationStatus(s, now)
     const preference = Number(!!preferences.field && (s.fields.includes(preferences.field) || s.fields.includes('Any'))) + Number(!!preferences.level && s.levels.includes(preferences.level))

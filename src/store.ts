@@ -145,6 +145,8 @@ export function recoverState(value: unknown): WorkspaceSnapshot {
   const profile = { ...emptyProfile }
   for (const key of ['name', 'level', 'field', 'cat', 'state'] as const)
     if (typeof raw[key] === 'string') profile[key] = raw[key]
+  for (const key of ['minority', 'disability', 'ews'] as const)
+    if (typeof raw[key] === 'boolean') profile[key] = raw[key]
   if (raw.gender === 'f' || raw.gender === 'm') profile.gender = raw.gender
   if (typeof raw.income === 'number' && Number.isFinite(raw.income) && raw.income >= 0)
     profile.income = raw.income

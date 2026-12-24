@@ -63,6 +63,7 @@ export default function Discover() {
   const [lvl, setLvl] = useState('')
   const [fld, setFld] = useState('')
   const [cat, setCat] = useState('')
+  const [browseAll, setBrowseAll] = useState(false)
   const [win, setWin] = useState('0')
   const [only, setOnly] = useState(false)
   const [origin, setOrigin] = useState<'real' | 'sample'>('real')
@@ -94,8 +95,10 @@ export default function Discover() {
       rankOpportunities(catalogByOrigin, profile, new Date(), {
         field: fld,
         level: lvl,
+        browseAll,
+        category: cat,
       }),
-    [catalogByOrigin, profile, fld, lvl],
+    [catalogByOrigin, profile, fld, lvl, cat, browseAll],
   )
 
   const { rows, closedRows } = useMemo(() => {
@@ -113,7 +116,6 @@ export default function Discover() {
             fld === 'Any' ||
             s.fields.includes('Any') ||
             s.fields.includes(fld)) &&
-          (!cat || !s.cats.length || s.cats.includes(cat)) &&
           (!eligibilityFilter ||
             (eligibilityFilter === 'needs-info'
               ? analysis.status === 'missing-profile' ||
@@ -374,6 +376,7 @@ export default function Discover() {
                     <option key={o}>{o}</option>
                   ))}
                 </Pick>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={browseAll} onChange={e => setBrowseAll(e.target.checked)} /> Browse all categories, including known mismatches</label>
                 <Pick
                   id="f-cat"
                   label="Category"

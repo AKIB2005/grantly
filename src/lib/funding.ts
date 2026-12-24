@@ -1,4 +1,5 @@
 import { isFreshOpportunity, type Sch } from '../data'
+import { match, type Profile } from '../match'
 import type { App } from '../store'
 import { isActiveStatus } from './lifecycle'
 
@@ -141,6 +142,7 @@ export function calculateFundingOverview(
   apps: readonly App[],
   catalog: readonly Sch[],
   annualExpense: number | null = null,
+  profile?: Profile,
 ): FundingOverview {
   const byId = new Map(catalog.map((s) => [s.id, s]))
 
@@ -175,7 +177,7 @@ export function calculateFundingOverview(
       continue
     }
 
-    if (!isActiveStatus(app.status) || !isFreshOpportunity(s)) continue
+    if (!isActiveStatus(app.status) || !isFreshOpportunity(s) || (profile && match(s, profile).eligibility === 'not-eligible')) continue
 
     if (s.amount !== null && Number.isFinite(s.amount)) {
       potentialNodes.push({ app, s, amount: s.amount })

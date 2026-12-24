@@ -320,6 +320,7 @@ export default function Tracker() {
 
   const apps = useApp((s) => s.apps)
   const docReadiness = useApp((s) => s.docReadiness)
+  const profile = useApp((s) => s.profile)
   const annualExpense = useApp((s) => s.annualExpense)
   const remove = useApp((s) => s.remove)
   const toast = useUI((s) => s.toast)
@@ -342,8 +343,8 @@ export default function Tracker() {
   )
 
   const funding = useMemo(
-    () => calculateFundingOverview(apps, DATA, annualExpense),
-    [apps, annualExpense],
+    () => calculateFundingOverview(apps, DATA, annualExpense, profile),
+    [apps, annualExpense, profile],
   )
   const shownPotential = useCountUp(funding.potentialCombinableTotal)
 
