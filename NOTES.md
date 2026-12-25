@@ -157,3 +157,8 @@ The Playwright hover regression suite passed 8 tests in light and dark themes, i
 - Added the data inbox/log templates, validation and manual link-check scripts.
 - Added real/sample labels, checked-date/source-link surfaces, closed deadline handling, data filtering, and the data-check dialog.
 - Kept the existing records as samples because no official URLs or verification dates were supplied.
+
+## Post-Phase 6 maintenance PRs
+
+- **PR #1 (`feat/eligibility-gap-analyzer`):** Mapped `Minority eligibility` (`minority`) and `Disability eligibility` (`disability`) in `fieldForCheck()` (`src/lib/intelligence.ts`), wired gap action hints into `Detail.tsx` unknown `CheckRow` items, and added unit coverage in `src/lib/intelligence.test.ts`.
+- **PR #2 (`chore/audit-cleanup`):** Removed 10 unused packages from `package.json` (`package-lock.json` synced), added `--on-ink-rgb` opacity modifier support in `src/index.css` / `tailwind.config.js` and replaced legacy `border-inverse-text*` classes in `src/pages/Dashboard.tsx`, added `test-results/` and `playwright-report/` to `.gitignore`, and added `e2e/dialogs-and-palette.spec.ts` (not yet executed locally due to missing Chromium headless binary).
