@@ -239,7 +239,7 @@ export default function Detail() {
                   : c.status === 'unknown'
                     ? c.label === 'Additional eligibility requirements'
                       ? 'Check the official source for complete requirements.'
-                      : 'Add this to your profile to check it.'
+                      : analysis.gaps.find((g) => g.label === c.label)?.action ?? 'Add this to your profile to check it.'
                     : undefined
               }
             />
