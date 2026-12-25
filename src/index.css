@@ -17,6 +17,7 @@
   --on-accent: #0a0a0a;
   --fill-ink: #0a0a0a;
   --on-ink: #ffffff;
+  --on-ink-rgb: 255 255 255;
   --fill-paper: #f0f0f0;
   --fg: #0a0a0a;
   --edge: #0a0a0a;
@@ -35,6 +36,7 @@
   --on-accent: #0a0a0a;
   --fill-ink: #ffffff;
   --on-ink: #0a0a0a;
+  --on-ink-rgb: 10 10 10;
   --fill-paper: #171717;
   --fg: #ffffff;
   --edge: #ffffff;
