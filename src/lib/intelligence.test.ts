@@ -34,4 +34,64 @@ describe('scholarship intelligence', () => {
     expect(before.pct).toBe(50)
     expect(relevantCompleteness([SAMPLE[0]], {...student, pct: null})).toMatchObject({filled: 2, total: 3, missing: ['pct']})
   })
+  it('maps minorityRequired and disabilityRequired gaps and includes them in completeness', () => {
+    const scheme = {
+      ...SAMPLE[0],
+      id: 'min-dis',
+      minorityRequired: true,
+      disabilityRequired: true,
+    }
+    const unknownRes = analyse(scheme, student)
+    expect(unknownRes.status).toBe('missing-profile')
+    expect(unknownRes.gaps).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'missing',
+          label: 'Minority eligibility',
+          field: 'minority',
+        }),
+        expect.objectContaining({
+          kind: 'missing',
+          label: 'Disability eligibility',
+          field: 'disability',
+        }),
+      ]),
+    )
+    expect(unknownRes.completeness).toEqual({ known: 3, total: 5 })
+    expect(relevantCompleteness([scheme], student)).toMatchObject({
+      filled: 3,
+      total: 5,
+      missing: expect.arrayContaining(['minority', 'disability']),
+    })
+
+    const unmetRes = analyse(scheme, {
+      ...student,
+      minority: false,
+      disability: false,
+    })
+    expect(unmetRes.status).toBe('not-eligible')
+    expect(unmetRes.gaps).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'restriction',
+          label: 'Minority eligibility',
+          field: 'minority',
+        }),
+        expect.objectContaining({
+          kind: 'restriction',
+          label: 'Disability eligibility',
+          field: 'disability',
+        }),
+      ]),
+    )
+
+    const eligibleRes = analyse(scheme, {
+      ...student,
+      minority: true,
+      disability: true,
+    })
+    expect(eligibleRes.status).toBe('eligible')
+    expect(eligibleRes.gaps).toEqual([])
+    expect(eligibleRes.completeness).toEqual({ known: 5, total: 5 })
+  })
 })

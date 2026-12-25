@@ -9,6 +9,8 @@ export function fieldForCheck(label: string): keyof Profile | undefined {
   if (label.startsWith('Study level')) return 'level'
   if (label.startsWith('Field')) return 'field'
   if (label.startsWith('Category')) return 'cat'
+  if (label.startsWith('Minority eligibility')) return 'minority'
+  if (label.startsWith('Disability eligibility')) return 'disability'
   if (label.startsWith('Open to women')) return 'gender'
   if (label.startsWith('Family income')) return 'income'
   if (label.startsWith('At least')) return 'pct'
