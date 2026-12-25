@@ -22,16 +22,8 @@
     "format:check": "prettier --check src/App.tsx src/components/CommandPalette.tsx src/components/Layout.tsx src/index.css src/lib/matches.ts src/lib/motion.ts src/lib/ui-store.ts src/match.test.ts src/pages/Discover.tsx src/store.ts vitest.config.ts eslint.config.js .prettierrc"
   },
   "dependencies": {
-    "@dnd-kit/core": "^6.3.1",
-    "@dnd-kit/sortable": "^10.0.0",
-    "@dnd-kit/utilities": "^3.2.2",
     "@fontsource-variable/bricolage-grotesque": "^5.1.0",
     "@fontsource/dm-sans": "^5.1.0",
-    "@radix-ui/react-checkbox": "^1.4.1",
-    "@radix-ui/react-dialog": "^1.3.1",
-    "@radix-ui/react-popover": "^1.3.1",
-    "@radix-ui/react-slider": "^1.6.1",
-    "@radix-ui/react-switch": "^1.4.1",
     "@radix-ui/react-tooltip": "^1.4.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -39,8 +31,6 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.26.0",
-    "react-tabs": "^6.1.1",
-    "sonner": "^2.0.8",
     "tailwind-merge": "^2.6.1",
     "zustand": "^4.5.5"
   },

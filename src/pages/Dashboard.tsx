@@ -166,9 +166,9 @@ export default function Dashboard() {
             {priorityActions.map((action, index) => (
               <li
                 key={action.label}
-                className="flex items-start gap-3 border-b-2 border-inverse-text/30 pb-3 last:border-0 last:pb-0"
+                className="flex items-start gap-3 border-b-2 border-on-ink/30 pb-3 last:border-0 last:pb-0"
               >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2 border-inverse-text font-head font-extrabold">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2 border-on-ink font-head font-extrabold">
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -179,7 +179,7 @@ export default function Dashboard() {
                     >
                       {action.label}
                     </Link>
-                    <span className="rounded border border-inverse-text/60 px-1.5 py-0.5 text-[11px] font-bold">
+                    <span className="rounded border border-on-ink/60 px-1.5 py-0.5 text-[11px] font-bold">
                       {action.tag}
                     </span>
                   </div>

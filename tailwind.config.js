@@ -14,7 +14,7 @@ export default {
         'accent-text': 'var(--accent-text)',
         'on-accent': 'var(--on-accent)',
         'fill-ink': 'var(--fill-ink)',
-        'on-ink': 'var(--on-ink)',
+        'on-ink': 'rgb(var(--on-ink-rgb) / <alpha-value>)',
         'fill-paper': 'var(--fill-paper)',
         edge: 'var(--edge)',
         fg: 'var(--fg)',
