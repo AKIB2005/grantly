@@ -100,11 +100,10 @@ The signature idea is a match score paired with a plain-language eligibility che
 
 ### Apply and track
 
-- **Tracker stages:** Saved scholarships can move through saved, applying, submitted, and result.
-- **Documents:** Each tracked scholarship has a document checklist and a notes field.
-- **Calendar export:** Open saved and applying scholarships can be exported as an ICS calendar.
-- **Undo:** Removing a tracked scholarship offers an undo action.
-- **Dashboard:** Returning users see profile progress, funding, pipeline, recommendations, and deadlines.
+- **Tracker lifecycle & workspace:** Saved scholarships can move across eight lifecycle stages (`saved`, `preparing`, `ready`, `submitted`, `decision_pending`, `awarded`, `unsuccessful`, `withdrawn`), with legacy status recovery (`applying`, `result`).
+- **Application Planner & Document Readiness:** Separate personal target dates, prioritized action queues, reusable document readiness (`ready`, `pending`, `not-applicable` metadata only), and `.ics` calendar export.
+- **Funding Overview & Local Backup:** Separates confirmed awards from combinable active potential, excludes unknown amounts from numeric sums, prevents incompatible overlap double-counting, and supports validated versioned JSON backup/restore.
+- **Undo & Dashboard:** Removing a tracked scholarship offers an undo action; the Dashboard surfaces priority actions, profile and document readiness, pipeline progress, opportunity radar, and funding overview.
 
 ### Experience
 
@@ -155,14 +154,11 @@ The authoritative implementation is [`src/match.ts`](./src/match.ts). Its edge c
 | Zustand | Small persisted application store |
 | Framer Motion | Bounded layout and state motion |
 | cmdk | Command palette |
-| Sonner | Toast notifications |
-| Radix Checkbox, Dialog, Popover, Slider, Switch, Tooltip | Accessible primitives for form controls, dialogs, and hints |
+| Radix Tooltip | Accessible tooltip primitive |
 | clsx and tailwind-merge | Conditional, conflict-safe class names |
 | Fontsource Bricolage Grotesque and DM Sans | Self-hosted fonts |
-| dnd-kit | Installed for tracker interaction; drag behavior is not currently wired |
-| react-tabs | Installed; not used by the current routes |
 
-Route pages are lazy-loaded with React `lazy` and `Suspense`. No runtime dependency is separately lazy-loaded.
+Route pages (`Home`, `Discover`, `Dashboard`, `Detail`, `Tracker`, `Compare`, `Profile`, `Onboarding`) and Tracker workspace panels (`PlannerPanel`, `DocumentsPanel`, `FundingPanel`) are lazy-loaded with React `lazy` and `Suspense`. `package-lock.json` was synced with the 10-package cleanup that removed unused `@dnd-kit/*`, `react-tabs`, `sonner`, and unused `@radix-ui/*` packages (`@radix-ui/react-tooltip` remains active).
 
 ## Architecture
 
@@ -194,7 +190,7 @@ See [`NOTES.md`](./NOTES.md) for measured results and known gaps. The documentat
 | Accent text | `#C2410C` | `#FF5A1F` | Small accent text |
 | Muted | `#4A4A4A` | `#D0D0D0` | Supporting text |
 
-The type scale uses body text from 14px to 18px, headings from 20px to 56px, and tabular numbers for amounts. Spacing follows an 8px grid with 2px borders and hard offset shadows. Motion tokens use 120ms fast, 220ms base, and 380ms slow durations, plus snappy, soft, and bouncy springs. Accent color is reserved for signals and actions rather than full-screen decoration.
+The type scale uses body text from 14px to 18px, headings from 20px to 56px, and tabular numbers for amounts. Spacing follows an 8px grid with 2px borders and hard offset shadows. Motion tokens use 160ms fast, 280ms base, and 400ms slow durations, plus snappy, soft, and bouncy springs. Accent color is reserved for signals and actions rather than full-screen decoration.
 
 See the generated [contrast table in NOTES.md](./NOTES.md#pass-5-contrast-table).
 
@@ -213,8 +209,8 @@ No Lighthouse or current axe run was available in this environment. A real scree
 
 | Measurement | Result | Setup |
 | --- | --- | --- |
-| Initial JavaScript | 141.47 kB gzip | Vite production build on 2026-11-07 |
-| Largest lazy JavaScript chunk | 13.31 kB raw (Discover chunk) | Vite production build on 2026-11-07 |
+| Initial JavaScript | 157.27 kB gzip (491.89 kB raw) | Vite production build (`npm run check`) |
+| Largest lazy JavaScript chunk | 7.24 kB gzip / 24.24 kB raw (Discover chunk) | Vite production build (`npm run check`) |
 | Lighthouse mobile, light | Not measured | No Lighthouse runner available |
 | Lighthouse mobile, dark | Not measured | No Lighthouse runner available |
 | CLS and LCP | Not measured | No browser performance runner available |
@@ -273,18 +269,19 @@ See [`package.json`](./package.json) for the full list of scripts.
 
 ## Testing
 
-Unit tests cover match edge cases, criteria state mapping, coach guidance, and local-calendar deadline boundaries. The freeze run passed 9 tests across 4 test files with `npm test -- --run`.
+Unit tests cover match edge cases, criteria state mapping, coach guidance, local-calendar deadline boundaries, eligibility gap mapping (including minority and disability rules), application lifecycle transitions, planner priorities, document readiness, funding overlap calculations, opportunity radar, catalogue validation, and backup/legacy storage recovery. The current `npm test -- --run` suite passes 48 tests across 15 test files, and `npm run data:check` passes on 50 genuine and 24 demo records.
 
 Run the local checks with:
 
 ```powershell
 npm test -- --run
 npm run lint
+npm run data:check
 npm run contrast
 npm run check
 ```
 
-The Playwright hover suite passed 8 tests across light and dark themes with `npm run e2e`. Axe scans, viewport checks, and Lighthouse were not run.
+Playwright specs exist in `e2e/` (`hover-visibility.spec.ts`, `real-data.spec.ts`, and `dialogs-and-palette.spec.ts`). `e2e/dialogs-and-palette.spec.ts` was added for `Dialog` and `CommandPalette` keyboard behavior, but Playwright tests have not yet been executed locally due to the missing Chromium headless-shell binary in this environment. Axe scans, physical-device checks, and Lighthouse were also not run.
 
 ## Deployment
 
@@ -314,8 +311,8 @@ Copy the template in [`docs/DATA_INBOX.md`](./docs/DATA_INBOX.md), copy facts on
 
 - There is no backend and no real scholarship submission flow.
 - Published listings may become out of date. Deadlines and eligibility can change, so confirm every detail on the official site before applying.
-- Tracker drag-and-drop is not wired; stage buttons are the current interaction.
-- Lighthouse, axe, and physical-device verification remain outstanding.
+- Tracker stage changes use explicit action buttons and stage selectors; drag-and-drop is not implemented.
+- Playwright browser E2E (`e2e/dialogs-and-palette.spec.ts`, `e2e/hover-visibility.spec.ts`, `e2e/real-data.spec.ts`), Lighthouse, axe, and physical-device verification remain outstanding locally.
 
 ### What we would build next
 
@@ -337,9 +334,8 @@ Grantly was built for **THE OUTPOST**, a six-hour individual frontend hackathon 
 | DM Sans | SIL Open Font License |
 | React, React DOM, React Router | MIT |
 | Vite, TypeScript, Tailwind CSS, Vitest | MIT |
-| Zustand, Framer Motion, cmdk, Sonner | MIT |
-| Radix UI packages | MIT |
-| dnd-kit | MIT |
+| Zustand, Framer Motion, cmdk | MIT |
+| Radix UI (`@radix-ui/react-tooltip`) | MIT |
 | clsx, tailwind-merge | MIT |
 
 Icons are inline SVG or text glyphs; no icon asset pack is used. AI-assisted development tools were used in line with the hackathon rules, and the author reviewed and understands the code. This project is licensed under [MIT](./LICENSE).
